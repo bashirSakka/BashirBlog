@@ -1,0 +1,104 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Running the project
+
+Served by XAMPP Apache — no build step, no test suite, no package manager scripts.
+
+- **URL**: `http://localhost:8080/php_projects/Blog_System/`
+- **Database**: MySQL at `localhost`, dbname `blog`, user `root`, no password
+- **Config**: `src/app/core/config.php` — defines `ROOT`, `FILELOAD`, and DB constants
+- **Schema**: `blog (2).sql` — note this dump is outdated; `category`, `saved_posts`, and the `status` column on `accounts` were added after the dump was taken and must be created manually if setting up fresh
+
+`node_modules/` contains only Bootstrap 5 CSS/JS, referenced directly by path in views.
+
+## Request lifecycle
+
+```
+.htaccess           rewrites all non-file requests to index.php?url=<path>
+index.php           session_start(), loads vendor/autoload.php + config.php, calls App::loadController()
+App::loadController()  splits $GET["url"] on "/", maps first segment to Blog\Controllers\<Name>, calls index()
+Controller::view()  extract($data) into scope, require src/app/views/<name>.view.php
+```
+
+The default controller when no URL segment is given is `Blog\Controllers\Home`. Unknown controllers resolve to `Blog\Controllers\_404`.
+
+## Namespaces and autoloading
+
+PSR-4 via Composer (`composer.json`):
+- `Blog\Core\` → `src/app/core/`
+- `Blog\Controllers\` → `src/app/controllers/`
+- `Blog\Models\` → `src/app/models/`
+
+## Constants
+
+Defined in `src/app/core/config.php`:
+- `ROOT` — full HTTP URL with trailing slash (e.g. `http://localhost:8080/php_projects/Blog_System/`). Use for redirects and asset URLs in HTML.
+- `FILELOAD` — filesystem path to `src/public/` with trailing slash. Use for `include`/`require` of components and for file writes.
+
+## Database trait — critical behavior
+
+`Database` is a trait (not a class) in `src/app/core/Database.php`, used by `Model`. Its only public method is `get_row($sql, $data = [])`.
+
+**`get_row` always fetches with `PDO::FETCH_CLASS | PDO::FETCH_PROPS_LATE, static::class`.**
+
+This means every query — regardless of what table it hits — returns objects of the *calling model's class*. When `PostModel` calls `get_row("SELECT * FROM comments ...")`, the results are `PostModel` objects. Columns that don't match a private property on that class become **public dynamic properties**, accessible directly (e.g. `$c->author`, `$c->body`) rather than through getters.
+
+`get_row` returns `false` (not an empty array) when there are no results.
+
+## Models
+
+Each model extends `Model` (which uses the `Database` trait) and declares private properties whose names **must exactly match the DB column names**. All access is through hand-written getters.
+
+`Model` provides:
+- `findById($id, $table)` — returns array of objects or false
+- `deleteById($id, $table)` — DELETE by id
+- `where($data, $data_not)` — builds a simple WHERE clause (basic, not fully implemented)
+
+## Rendering components from models
+
+`PostModel` has two rendering methods that `include` card components directly, injecting variables into scope:
+
+- `genPosts(bool $admin, ?array $posts)` — loops posts, sets `$post_id`, `$title`, `$post_content`, `$src`, `$likes`, `$category`, `$commentCount`, `$liked`, `$saved`, `$authorName`, `$isAuthorAdmin`, `$delete`, then `include`s `post_card.php`
+- `genPost(int $id)` — sets `$post_id`, `$title`, `$content`, `$src`, `$likes`, `$commentCount`, `$authorName`, `$liked`, `$category`, `$date`, `$wordCount`, `$readTime`, then `include`s `single_card.php`
+
+Components in `src/public/components/` receive variables purely through the `include` scope of the method that includes them. IDE "undefined variable" warnings on component files are false positives.
+
+## Views
+
+`Controller::view($name, $data)` resolves to `src/app/views/<name>.view.php` and `extract($data)` before requiring it.
+
+View subdirectories:
+- `dashboard/` — full-page views for authenticated dashboard sections (overView, news, history, saved, profile, settings, help). Each includes `dash_nav.php` and Bootstrap JS.
+- `post/` — `singlePost.view.php`
+- `Auth/` — Login, SignUp, logout
+- Root — `home.view.php`, `404.view.php`
+
+## Auth and sessions
+
+- `$_SESSION['id']` — logged-in user's account ID
+- `$_SESSION['status']` — `"admin"` or absent/other for regular users
+
+Passwords are stored and compared as **plain text** — no hashing exists.
+
+Admin check pattern used throughout: `$isAdmin = isset($_SESSION['status']) && $_SESSION['status'] === 'admin'`
+
+## Database schema
+
+The actual live schema (accounts has more columns than the SQL dump shows):
+
+| Table | Key columns |
+|---|---|
+| `accounts` | `id`, `name`, `email`, `pass`, `gender`, `dob`, `bio`, `skills`, `status` |
+| `posts` | `id`, `title`, `content`, `excerpt`, `image_name`, `category_id`, `user_id`, `created_at` |
+| `comments` | `id`, `post_id`, `user_id`, `author`, `body`, `created_at` |
+| `likes` | `post_id`, `user_id` |
+| `category` | `id`, `name`, `created_at` |
+| `saved_posts` | `post_id`, `user_id` |
+
+Post images are stored on disk at `src/public/Posts/<filename>`.
+
+## PRG pattern
+
+All form submissions that mutate state (comments, settings, post creation) follow Post-Redirect-Get: handle the POST, then `header("Location: ...")` + `exit`. Success feedback is passed as `?msg=<key>` in the redirect URL.

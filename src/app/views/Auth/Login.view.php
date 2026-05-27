@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <link rel="stylesheet" href="<?= ROOT ?>public/assets/css/login.css">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title>Login & Registration</title>
+</head>
+
+<body class="flex-center">
+    <main class="page flex-center">
+        <section class="card">
+            <div class="card-side card-side--left">
+                <div class="brand">
+                    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect rx='8' width='40' height='40' fill='%232572fc'/><text x='50%' y='55%' font-size='20' fill='white' font-family='Arial' text-anchor='middle' dominant-baseline='middle'>M</text></svg>"
+                        alt="logo" class="logo">
+                    <h1 class="brand-title">MyApp</h1>
+                </div>
+                <h2 class="h">Welcome back</h2>
+                <p class="lead">Sign in to continue to your dashboard. Fast, secure, and beautiful.</p>
+
+                <form id="loginForm" class="form" action="#" method="post" novalidate>
+                    <label class="label" for="email">Email address</label>
+                    <input id="email" name="user" type="text" inputmode="text" autocomplete="text" required
+                        placeholder="joe" class="input">
+
+                    <label class="label" for="password">Password</label>
+                    <div class="password-wrap">
+                        <input id="password" name="password" type="password" autocomplete="current-password" required
+                            placeholder="Enter your password" class="input input--password">
+                        <button type="button" class="btn-toggle" id="togglePassword" aria-label="Show password"
+                            onclick="togglePass()">Show</button>
+                    </div>
+
+                    <div class="row">
+                        <label class="checkbox">
+                            <input name="remember" type="checkbox">
+                            <span>Remember me</span>
+                        </label>
+
+                        <a class="link" href="#">Forgot?</a>
+                    </div>
+
+                    <button type="submit" name="login" class="btn-primary">Sign In</button>
+
+                    <div class="divider"><span>or</span></div>
+
+                    <div class="socials">
+                        <button type="button" class="btn-social" aria-label="Sign in with Google">Sign in with
+                            Google</button>
+                        <button type="button" class="btn-social" aria-label="Sign in with GitHub">Sign in with
+                            GitHub</button>
+                    </div>
+
+                    <p class="small">Don't have an account? <a class="link" href="SignUp.php">Create
+                            account</a></p>
+                </form>
+
+            </div>
+
+            <div class="card-side card-side--right" aria-hidden="true">
+                <div class="illustration">
+                    <h3>Secure • Fast • Delightful</h3>
+                    <p>Unified access, strong encryption, and delightful UX — all in one place.</p>
+                </div>
+            </div>
+        </section>
+        <footer class="credit">© <span id="year"></span> MyApp — All rights reserved</footer>
+    </main>
+    
+    <script>
+    function togglePass() {
+        const passwordInput = document.getElementById('password');
+        const toggleButton = document.getElementById('togglePassword');
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        toggleButton.textContent = type === 'password' ? 'Show' : 'Hide';
+    }
+    </script>
+</body>
+
+</html>

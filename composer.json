@@ -1,0 +1,9 @@
+{
+    "autoload": {
+        "psr-4": {
+            "Blog\\Core\\": "src/app/core/",
+            "Blog\\Controllers\\": "src/app/controllers/",
+            "Blog\\Models\\": "src/app/models/"
+        }
+    }
+}
