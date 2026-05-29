@@ -16,7 +16,7 @@ class Settings extends Controller
             $action = $_POST['action'] ?? '';
 
             if ($action === 'create_category' && $isAdmin) {
-                $name = trim($_POST['category_name'] ?? '');
+                $name = strip_tags(trim($_POST['category_name'] ?? ''));
                 if ($name) {
                     (new CategoryModel())->createCategory($name);
                 }
@@ -25,27 +25,28 @@ class Settings extends Controller
             }
 
             if ($action === 'create_admin' && $isAdmin) {
-                $name  = trim($_POST['name'] ?? '');
-                $email = trim($_POST['email'] ?? '');
-                $pass  = $_POST['password'] ?? '';
-                if ($name && $email && $pass) {
-                    $userModel->createAdmin($name, $email, $pass);
+                $name = strip_tags(trim($_POST['name'] ?? ''));
+                $email = filter_var(trim($_POST['email'] ?? ''), FILTER_SANITIZE_EMAIL);
+                $pass = $_POST['password'] ?? '';
+                if ($name && filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($pass) >= 6) {
+                    $userModel->createAccount($name, $email, $pass, 'admin');
                 }
                 header("Location: " . ROOT . "settings?msg=admin_created");
                 exit;
             }
 
             if ($action === 'update_profile') {
-                $name   = trim($_POST['name'] ?? '');
-                $bio    = trim($_POST['bio'] ?? '');
-                $skills = trim($_POST['skills'] ?? '');
-                $pass   = $_POST['pass'] ?? '';
+                $name = strip_tags(trim($_POST['name'] ?? ''));
+                $bio = strip_tags(trim($_POST['bio'] ?? ''));
+                $profession = strip_tags(trim($_POST['profession'] ?? ''));
+                $newPass = $_POST['pass'] ?? '';
+                $pass = $newPass ? password_hash($newPass, PASSWORD_DEFAULT) : $user->getPass();
                 $userModel->updateInfo(
                     (int) $_SESSION['id'],
                     $name ?: $user->getName(),
-                    $pass  ?: $user->getPass(),
+                    $pass,
                     $bio,
-                    $skills
+                    $profession
                 );
                 header("Location: " . ROOT . "settings?msg=profile_updated");
                 exit;
@@ -53,7 +54,7 @@ class Settings extends Controller
         }
 
         $this->view('dashboard/settings', [
-            'user'    => $user,
+            'user' => $user,
             'isAdmin' => $isAdmin,
             'message' => $_GET['msg'] ?? null,
         ]);

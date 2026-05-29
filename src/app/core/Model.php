@@ -1,6 +1,7 @@
 <?php
 namespace Blog\Core;
 
+#[\AllowDynamicProperties]
 class Model
 {
     use Database;

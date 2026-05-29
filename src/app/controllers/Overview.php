@@ -6,31 +6,33 @@ use Blog\Models\UserModel;
 use Blog\Models\PostModel;
 use Blog\Models\CategoryModel;
 
-class OverView extends Controller
+class Overview extends Controller
 {
     public function index()
     {
+
         $postModel = new PostModel();
         $posts = $postModel->getPosts();
-        $user = new UserModel();
+        $userModel = new UserModel();
         $this->makeSurePost();
         $categoryModel = new CategoryModel();
         $categories = $categoryModel->getAllCategories();
-        $user = $user->getAboutInfo($_SESSION["id"]);
-        $users = $user->getUsers();
-        $this->view('dashboard/overView', ['user' => $user, 'posts' => $posts, 'users' => $users, 'categories' => $categories]);
+        $user = $userModel->getAboutInfo($_SESSION["id"]);
+        $users = $userModel->getUsers();
+        $isAdmin = isset($_SESSION["status"]) && $_SESSION["status"] === "admin";
+        $this->view('dashboard/overview', ['user' => $user, 'posts' => $posts, 'users' => $users, 'categories' => $categories, 'isAdmin' => $isAdmin]);
     }
 
-    function makeSurePost()
+    private function makeSurePost()
     {
         if (isset($_POST["post_blog"])) {
-            if (empty($_POST['title']) || empty($_POST['category_id']) || empty($_POST['body']) || !isset($_FILES['img'])) {
+            if (empty($_POST['title']) || empty($_POST['category_id']) || empty($_POST['body'])) {
                 die("All fields are required");
             } else {
-                $title = $_POST["title"];
-                $body = $_POST["body"];
-                $category_id = $_POST["category_id"];
-                $user_id = $_SESSION["id"];
+                $title = strip_tags(trim($_POST["title"]));
+                $body = trim($_POST["body"]);
+                $category_id = (int) $_POST["category_id"];
+                $user_id = (int) $_SESSION["id"];
                 $postModel = new PostModel();
                 $postModel->createPost($title, $body, $category_id, $user_id);
                 header("location:" . $_SERVER["REQUEST_URI"]);

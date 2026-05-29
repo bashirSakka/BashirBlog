@@ -16,7 +16,7 @@
 <body>
 
     <!-- NAV -->
-    <nav class="navbar navbar-expand-md blog-nav">
+    <nav class="navbar navbar-expand-md blog-nav position-sticky top-0">
         <div class="container">
             <a class="navbar-brand" href="home">
                 <img src="../blog.jpg" class="header_icon" alt="Blog logo">
@@ -26,7 +26,7 @@
             </button>
             <div class="collapse navbar-collapse justify-content-end" id="navMenu">
                 <ul class="navbar-nav gap-1">
-                    <li class="nav-item"><a class="nav-link" href="overView">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="overview">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="news">News</a></li>
                     <li class="nav-item"><a class="nav-link" href="about">About</a></li>
                 </ul>
@@ -39,7 +39,7 @@
         <div class="container single-container">
 
             <!-- Back button -->
-            <a href="overView" class="btn-back mb-4 d-inline-flex align-items-center gap-2">
+            <a href="overview" class="btn-back mb-4 d-inline-flex align-items-center gap-2">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                     <path d="M10 12L6 8L10 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                         stroke-linejoin="round" />
@@ -58,7 +58,11 @@
         </div>
     </main>
 
+    <button id="go-top" title="Back to top" aria-label="Back to top">
+        <i class="ti ti-arrow-up"></i>
+    </button>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= ROOT ?>src/public/assets/js/scripts.js"></script>
 </body>
 
 </html>

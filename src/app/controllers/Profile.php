@@ -2,6 +2,7 @@
 namespace Blog\Controllers;
 use Blog\Core\Controller;
 use Blog\Models\UserModel;
+use Blog\Models\PostModel;
 
 class Profile extends Controller
 {
@@ -9,7 +10,9 @@ class Profile extends Controller
     {
         $userModel = new UserModel();
         $user = $userModel->getAboutInfo($_SESSION["id"]);
-        $skills = array_filter(array_map('trim', explode(',', $user->getSkills() ?? '')));
-        $this->view('dashboard/profile', ['user' => $user, 'skills' => $skills]);
+
+        $postModel = new PostModel();
+        $myPosts = $postModel->getPostsByUser((int) $_SESSION['id']);
+        $this->view('dashboard/profile', ['user' => $user, 'myPosts' => $myPosts]);
     }
 }

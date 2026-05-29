@@ -1,21 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@400;500&display=swap');
+@import url('./global.css');
+
 body {
-    background-color: #f8f9fa;
+    font-family: var(--font-body);
+    background-color: var(--bg);
+    background-image:
+        radial-gradient(circle at 15% 10%, rgba(75, 121, 255, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(38, 82, 255, 0.04) 0%, transparent 45%);
     overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-head);
 }
 
 .sidebar {
     width: 250px;
-    min-height: 100vh;
-    position: fixed;
+    height: 100vh;
+    position: sticky;
     top: 0;
-    left: 0;
+    flex-shrink: 0;
     z-index: 100;
     overflow-y: auto;
 }
 
 .main-content {
-    margin-left: 250px;
     min-height: 100vh;
+    min-width: 0;
 }
 
 .nav-btn {
@@ -29,12 +40,12 @@ body {
 }
 
 .nav-btn.active {
-    background: rgba(13, 110, 253, .25);
+    background: rgba(38, 82, 255, .18);
     color: #fff !important;
 }
 
 .nav-btn.active i {
-    color: #0d6efd !important;
+    color: var(--blue-mid) !important;
 }
 
 .section {
@@ -75,15 +86,18 @@ body {
     flex-shrink: 0;
 }
 
-@media (max-width: 768px) {
-    .sidebar {
-        position: relative;
-        width: 100%;
-        min-height: auto;
-    }
+.mobile-topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    z-index: 200;
+}
 
+@media (max-width: 767.98px) {
     .main-content {
-        margin-left: 0;
+        padding-top: 56px;
     }
 }
 
@@ -142,29 +156,60 @@ body {
     background: linear-gradient(135deg, #DBEAFE, #FFFFFF, #DBEAFE);
 }
 
+.filter-scroll-wrap {
+    position: relative;
+}
+
+.filter-scroll-wrap::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 48px;
+    background: linear-gradient(to right, transparent, var(--bg, #f5f7fb));
+    pointer-events: none;
+}
+
 .filter-badges {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    cursor: grab;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.filter-badges::-webkit-scrollbar {
+    display: none;
 }
 
 .badge-filter {
     padding: 6px 14px;
     border-radius: 20px;
-    font-size: 14px;
-    cursor: pointer;
+    font-size: 13px;
     width: max-content;
-    /* soft version of your gradient */
+    font-family: var(--font-body);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
     background: linear-gradient(135deg, #DBEAFE, #FFFFFF);
-    color: #2563EB;
-
+    color: var(--blue-deep);
     border: 1px solid rgba(37, 99, 235, 0.2);
     transition: all 0.2s ease;
 }
+
 .badge-filter:hover {
-    background: linear-gradient(135deg, #DBEAFE, #FFFFFF);
-    color: #2563EB;
     border-color: rgba(37, 99, 235, 0.4);
+    transform: translateY(-1px);
+}
+
+.badge-filter.active {
+    background: linear-gradient(135deg, var(--blue-mid), var(--blue-deep));
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(38, 82, 255, 0.35);
 }
 
 @keyframes cardIn {
@@ -178,6 +223,7 @@ body {
         transform: translateX(0) scale(1);
     }
 }
+
 
 @keyframes fadeUp {
     from {

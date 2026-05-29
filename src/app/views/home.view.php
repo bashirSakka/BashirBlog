@@ -10,7 +10,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <!-- Google Fonts -->
-    <link rel="stylesheet" href="<?= ROOT ?>public/assets/css/landing.css">
+    <link rel="stylesheet" href="<?= ROOT ?>src/public/assets/css/landing.css">
     <link
         href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@400;500&display=swap"
         rel="stylesheet">
@@ -128,7 +128,7 @@
                 </div>
             </div>
         </div>
-        <script src="<?= ROOT ?>public/assets/js/observer.js"></script>
+        <script src="<?= ROOT ?>src/public/assets/js/observer.js"></script>
 </body>
 
 </html>

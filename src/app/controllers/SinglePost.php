@@ -15,13 +15,13 @@ class SinglePost extends Controller
         $action = $_GET['action'] ?? null;
 
         if ($action === 'like' && $post_id) {
-            $postModel->setLike((int) $_SESSION['id'], $post_id);
-            header("Location: " . ROOT . "news");
+            $postModel->toggleLike((int) $_SESSION['id'], $post_id);
+            header("Location: " . ROOT . "SinglePost?action=read&post_id=$post_id");
             exit;
         }
 
         if ($action === 'comment' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-            $body = trim($_POST['body'] ?? '');
+            $body = strip_tags(trim($_POST['body'] ?? ''));
             if ($body) {
                 $postModel->addComment((int) $_SESSION['id'], $post_id, $user->getName(), $body);
             }

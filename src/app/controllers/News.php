@@ -23,7 +23,7 @@ class News extends Controller
             exit;
         }
         if ($action === 'like' && $post_id) {
-            $postModel->setLike((int) $_SESSION['id'], (int) $post_id);
+            $postModel->toggleLike((int) $_SESSION['id'], (int) $post_id);
             header("Location: " . ROOT . "news");
             exit;
         }
@@ -33,7 +33,8 @@ class News extends Controller
             exit;
         }
         $isAdmin = isset($_SESSION["status"]) && $_SESSION["status"] === "admin";
-        $this->view('dashboard/news', ['user' => $user, 'postModel' => $postModel, 'isAdmin' => $isAdmin, 'categories' => $categories]);
+        $trending = $postModel->getTrendingPosts();
+        $this->view('dashboard/news', ['user' => $user, 'postModel' => $postModel, 'isAdmin' => $isAdmin, 'categories' => $categories, 'trending' => $trending]);
     }
 
 

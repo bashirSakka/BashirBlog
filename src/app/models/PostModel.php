@@ -7,19 +7,29 @@ class PostModel extends Model
     function createPost(string $title, string $body, int $category_id, int $user_id): void
     {
 
-        $targetDir = __DIR__ . "/../../public/Posts/";
+        $targetDir = FILELOAD . "/Posts/";
         $max_size = 2 * 1024 * 1024; // 2 MB
+
+
 
         if (!is_dir($targetDir)) {
             mkdir($targetDir, 0777, true);
         }
 
-        if ($_FILES["img"]["size"] > $max_size) {
-            die("file is too large");
+        if (!empty($_FILES["img"]["name"])) {
+            if ($_FILES["img"]["size"] > $max_size) {
+                die("File is too large");
+            }
+            $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+            if (!in_array($_FILES["img"]["type"], $allowedTypes)) {
+                die("Invalid file type");
+            }
+            $ext = pathinfo($_FILES["img"]["name"], PATHINFO_EXTENSION);
+            $fileName = uniqid('post_', true) . '.' . $ext;
+            move_uploaded_file($_FILES["img"]["tmp_name"], $targetDir . $fileName);
+        } else {
+            $fileName = "default.png";
         }
-
-        $fileName = $_FILES["img"]["name"];
-        move_uploaded_file($_FILES["img"]["tmp_name"], "$targetDir$fileName");
 
         $sql = "INSERT INTO posts (title, content, image_name, category_id, user_id) VALUES (:title, :content, :image_name, :category_id, :user_id)";
 
@@ -63,7 +73,17 @@ class PostModel extends Model
 
         );
     }
-
+    function toggleLike(int $user_id, int $post_id): void
+    {
+        if ($this->hasLiked($post_id, $user_id)) {
+            $this->get_row(
+                'DELETE FROM likes WHERE post_id = :post_id AND user_id = :user_id',
+                [':post_id' => $post_id, ':user_id' => $user_id]
+            );
+        } else {
+            $this->setLike($user_id, $post_id);
+        }
+    }
     function deletePost(int $post_id): void
     {
         $row = $this->get_row("SELECT image_name FROM posts WHERE id = :id", [':id' => $post_id]);
@@ -208,14 +228,14 @@ class PostModel extends Model
 
     function hasLiked(int $post_id, int $user_id): bool
     {
-        $sql = "SELECT 1 FROM likes WHERE post_id = :post_id AND user_id = :user_id";
+        $sql = "SELECT 1 AS found FROM likes WHERE post_id = :post_id AND user_id = :user_id";
         $result = $this->get_row($sql, [':post_id' => $post_id, ':user_id' => $user_id]);
         return (bool) $result;
     }
 
     function hasSaved(int $post_id, int $user_id): bool
     {
-        $sql = "SELECT 1 FROM saved_posts WHERE post_id = :post_id AND user_id = :user_id";
+        $sql = "SELECT 1 AS found FROM saved_posts WHERE post_id = :post_id AND user_id = :user_id";
         $result = $this->get_row($sql, [':post_id' => $post_id, ':user_id' => $user_id]);
         return (bool) $result;
     }
@@ -310,6 +330,42 @@ class PostModel extends Model
     }
 
 
+
+    function getPostsByUser(int $user_id): array
+    {
+        $sql = "SELECT p.*, cat.name AS category_name,
+                    COUNT(DISTINCT l.user_id) AS like_count,
+                    COUNT(DISTINCT c.id) AS comment_count
+                FROM posts p
+                LEFT JOIN category cat ON p.category_id = cat.id
+                LEFT JOIN likes l ON l.post_id = p.id
+                LEFT JOIN comments c ON c.post_id = p.id
+                WHERE p.user_id = :user_id
+                GROUP BY p.id
+                ORDER BY p.created_at DESC";
+        $result = $this->get_row($sql, [':user_id' => $user_id]);
+        return $result ? $result : [];
+    }
+
+    function getTrendingPosts(int $days = 7, int $limit = 5): array
+    {
+        $sql = "SELECT p.*,
+                    cat.name AS category_name,
+                    acc.name AS author_name,
+                    (COUNT(DISTINCT l.user_id) + COUNT(DISTINCT c.id) + COUNT(DISTINCT sp.user_id)) AS trend_score
+                FROM posts p
+                LEFT JOIN likes l ON l.post_id = p.id AND l.created_at >= NOW() - INTERVAL " . (int) $days . " DAY
+                LEFT JOIN comments c ON c.post_id = p.id AND c.created_at >= NOW() - INTERVAL " . (int) $days . " DAY
+                LEFT JOIN saved_posts sp ON sp.post_id = p.id AND sp.created_at >= NOW() - INTERVAL " . (int) $days . " DAY
+                LEFT JOIN category cat ON p.category_id = cat.id
+                LEFT JOIN accounts acc ON p.user_id = acc.id
+                GROUP BY p.id
+                HAVING trend_score > 0
+                ORDER BY trend_score DESC
+                LIMIT " . (int) $limit;
+        $result = $this->get_row($sql);
+        return $result ? $result : [];
+    }
 
     function getUserLikedPostsCount(int $user_id): int
     {

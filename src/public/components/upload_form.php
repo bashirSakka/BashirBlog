@@ -1,5 +1,5 @@
 <!-- COMPONENT: Upload Post Form -->
-<section class="container py-5 fade-up">
+<section class="container-fluid p-0 py-5 fade-up">
     <div class="card p-4 shadow"
         style="border-radius: var(--radius-card); box-shadow: var(--shadow-card); background-color: var(--surface);">
         <h3 class="fw-bold mb-4" style="font-family: var(--font-head); color: var(--ink);">Create a New Post</h3>
@@ -52,7 +52,7 @@
 
                     <input type="file" id="imageInput" name="img" accept="image/*" hidden>
                     <div class="container" id="container">
-                        <img src="<?= ROOT ?>src/public/img/upload_logo.png">
+                        <img class="w-100" src="<?= ROOT ?>src/public/img/upload_logo.png">
                     </div>
                     <p class="mb-1" style="color: var(--muted);">
                         Click to upload or drag & drop

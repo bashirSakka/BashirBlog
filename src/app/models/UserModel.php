@@ -10,35 +10,43 @@ class UserModel extends Model
     private $status;
     private $created_at;
     private $name;
-    private $skills;
+    private $profession;
     private $gender;
     private $bio;
     private $dob;
     protected $table = 'accounts';
 
 
-    function updateInfo($id, $name, $pass, $bio, $skills)
+    function updateInfo($id, $name, $pass, $bio, $profession)
     {
 
         $sql = "UPDATE accounts
 SET name = :name,
 pass = :pass,
 bio = :bio,
-skills = :skills
+profession = :profession
 WHERE id = :id";
         $data = [
             'id' => $id,
             'name' => $name,
             'pass' => $pass,
             'bio' => $bio,
-            'skills' => $skills
+            'profession' => $profession
         ];
         return $this->get_row($sql, $data);
     }
-    public function createAccount(string $name, string $email, string $pass, string $status = 'user'): void
+    public function createAccount(string $name, string $email, string $pass, string $status = 'user', string $dob = '', string $profession = '', string $bio = ''): void
     {
-        $sql = "INSERT INTO accounts (name, email, pass, status) VALUES (:name, :email, :pass, :status)";
-        $this->get_row($sql, ['name' => $name, 'email' => $email, 'pass' => $pass, 'status' => $status]);
+        $sql = "INSERT INTO accounts (name, email, pass, status, dob, profession, bio) VALUES (:name, :email, :pass, :status, :dob, :profession, :bio)";
+        $this->get_row($sql, [
+            'name' => $name,
+            'email' => $email,
+            'pass' => password_hash($pass, PASSWORD_DEFAULT),
+            'status' => $status,
+            'dob' => $dob,
+            'profession' => $profession,
+            'bio' => $bio,
+        ]);
     }
 
     public function findByEmail(string $email): mixed
@@ -69,7 +77,7 @@ WHERE id = :id";
 
 
         );
-        return $result ? $result : false;
+        return $result ? $result : [];
     }
     public function getId()
     {
@@ -87,9 +95,9 @@ WHERE id = :id";
     {
         return $this->status;
     }
-    public function getSkills()
+    public function getProfession()
     {
-        return $this->skills;
+        return $this->profession;
     }
     public function getCreatedAt()
     {

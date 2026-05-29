@@ -440,18 +440,15 @@ body {
 }
 
 /* === Responsive === */
-@media (max-width: 720px) {
+@media (max-width: 810px) {
     .card {
         flex-direction: column;
-        max-width: 440px;
+        max-width: 80%;
         min-height: unset;
     }
 
     .card-side--right {
-        width: 100%;
-        min-height: 160px;
-        padding: 32px 28px;
-        border-radius: 0;
+        display: none;
     }
 
     .card-side--left {

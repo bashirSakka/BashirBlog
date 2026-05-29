@@ -2,11 +2,10 @@
 <html lang="en">
 
 <head>
-    <link rel="stylesheet" href="<?= ROOT ?>public/assets/css/login.css">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login & Registration</title>
+    <link rel="stylesheet" href="<?= ROOT ?>src/public/assets/css/login.css">
 </head>
 
 <body class="flex-center">
@@ -47,14 +46,9 @@
 
                     <div class="divider"><span>or</span></div>
 
-                    <div class="socials">
-                        <button type="button" class="btn-social" aria-label="Sign in with Google">Sign in with
-                            Google</button>
-                        <button type="button" class="btn-social" aria-label="Sign in with GitHub">Sign in with
-                            GitHub</button>
-                    </div>
 
-                    <p class="small">Don't have an account? <a class="link" href="SignUp.php">Create
+
+                    <p class="small">Don't have an account? <a class="link" href="SignUp">Create
                             account</a></p>
                 </form>
 
@@ -69,7 +63,7 @@
         </section>
         <footer class="credit">© <span id="year"></span> MyApp — All rights reserved</footer>
     </main>
-    
+
     <script>
     function togglePass() {
         const passwordInput = document.getElementById('password');

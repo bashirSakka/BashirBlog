@@ -1,7 +1,6 @@
 <?php
 namespace Blog\Controllers;
 use Blog\Core\Controller;
-use Blog\Core\Database;
 use Blog\Models\UserModel;
 
 class Login extends Controller
@@ -15,18 +14,20 @@ class Login extends Controller
         $error = null;
         if (isset($_POST['login'])) {
 
-            $user = new UserModel();
-            $user = $user->findByEmail($_POST['user']);
-            if ($user) {
+            $userModel = new UserModel();
+            $user = $userModel->findByEmail(trim($_POST['user'] ?? ''));
+
+            if ($user && password_verify($_POST['password'], $user->getPass())) {
+
                 $_SESSION['id'] = $user->getId();
                 $_SESSION['status'] = $user->getStatus();
-                $redirect = $user->getStatus() == "admin" ? "Dashboard" : "userPage";
+                $redirect = $user->getStatus() == "admin" ? "overview" : "news";
                 header('Location: ' . ROOT . $redirect);
                 exit;
             }
-
-        } else {
             $error = "Invalid email or password";
+        } else {
+            $error = null;
         }
         $this->view('Auth/Login', ['error' => $error]);
     }

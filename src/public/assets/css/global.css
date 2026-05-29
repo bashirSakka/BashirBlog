@@ -42,7 +42,9 @@
 .fade-up {
   animation: fadeUp 0.7s ease-out both;
 }
-
+.no-outline{
+    outline: none;
+}
 .fade-up:nth-child(2) {
   animation-delay: 0.2s;
 }
@@ -57,4 +59,37 @@
 
 .fade-up:nth-child(5) {
   animation-delay: 0.5s;
-}/*# sourceMappingURL=global.css.map */
+}
+
+#go-top {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: var(--blue-mid);
+    color: #fff;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity .25s, visibility .25s, transform .25s, background .15s;
+    z-index: 999;
+}
+
+#go-top.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+#go-top:hover {
+    background: var(--blue-deep);
+}
+/*# sourceMappingURL=global.css.map */

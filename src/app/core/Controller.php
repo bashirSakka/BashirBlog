@@ -9,6 +9,7 @@ class Controller
         if (file_exists($filename)) {
             require $filename;
         } else {
+
             require __DIR__ . "/../views/404.view.php";
         }
     }
