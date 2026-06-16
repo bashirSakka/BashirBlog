@@ -5,6 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Profile — The.Blog</title>
+    <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= ROOT ?>src/public/assets/css/dashboard.css">
@@ -13,112 +14,193 @@
 
 <body>
     <div class="container-fluid p-0">
-    <div class="row g-0">
+        <div class="row g-0">
 
-        <?php include_once FILELOAD . '/components/dash_nav.php'; ?>
+            <?php include_once FILELOAD . '/components/dash_nav.php'; ?>
 
-        <div class="main-content col p-4">
-            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
-                <h5 class="fw-bold mb-0">My Profile</h5>
-            </div>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-white fw-bold">Basic Info</div>
-                        <div class="card-body">
-                            <ul class="list-unstyled mb-0">
-                                <li class="mb-3">
-                                    <small class="text-uppercase text-muted fw-semibold d-block"
-                                        style="font-size:.65rem;letter-spacing:.6px;">Full Name</small>
-                                    <span class="small"><?= htmlspecialchars($user->getName()) ?></span>
-                                </li>
-                                <li class="mb-3">
-                                    <small class="text-uppercase text-muted fw-semibold d-block"
-                                        style="font-size:.65rem;letter-spacing:.6px;">Email</small>
-                                    <span class="small"><?= htmlspecialchars($user->getEmail()) ?></span>
-                                </li>
-                                <li class="mb-3">
-                                    <small class="text-uppercase text-muted fw-semibold d-block"
-                                        style="font-size:.65rem;letter-spacing:.6px;">Profession</small>
-                                    <span
-                                        class="badge bg-success"><?= htmlspecialchars($user->getProfession()) ?></span>
-                                </li>
-                                <li>
-                                    <small class="text-uppercase text-muted fw-semibold d-block"
-                                        style="font-size:.65rem;letter-spacing:.6px;">Bio</small>
-                                    <span class="small text-muted"><?= htmlspecialchars($user->getBio()) ?></span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
+            <div class="main-content col p-4">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+                    <h5 class="fw-bold mb-0">My Profile</h5>
                 </div>
-
-            </div>
-            <!-- My Posts -->
-            <div class="mt-4">
-                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                    <h6 class="fw-bold mb-0">My Posts <span class="badge bg-primary ms-1"><?= count($myPosts) ?></span>
-                    </h6>
-                </div>
-                <?php if (empty($myPosts)): ?>
-                    <p class="text-muted small">You haven't published any posts yet.</p>
-                <?php else: ?>
-                    <div class="card border-0 shadow-sm">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th style="font-size:.75rem;">Title</th>
-                                        <th style="font-size:.75rem;">Category</th>
-                                        <th style="font-size:.75rem;">Date</th>
-                                        <th style="font-size:.75rem;" class="text-center"><i class="ti ti-thumb-up"></i>
-                                        </th>
-                                        <th style="font-size:.75rem;" class="text-center"><i class="ti ti-message"></i></th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($myPosts as $p): ?>
-                                        <tr>
-                                            <td>
-                                                <a href="SinglePost?action=read&post_id=<?= $p->getId() ?>"
-                                                    class="text-decoration-none fw-medium text-dark" style="font-size:.88rem;">
-                                                    <?= htmlspecialchars($p->getTitle()) ?>
-                                                </a>
-                                            </td>
-                                            <td>
-                                                <span class="badge bg-secondary bg-opacity-10 text-secondary"
-                                                    style="font-size:.72rem;">
-                                                    <?= htmlspecialchars($p->category_name ?? '—') ?>
-                                                </span>
-                                            </td>
-                                            <td class="text-muted" style="font-size:.8rem;">
-                                                <?= (new DateTime($p->getCreatedAt()))->format('M j, Y') ?>
-                                            </td>
-                                            <td class="text-center text-muted" style="font-size:.85rem;"><?= $p->like_count ?>
-                                            </td>
-                                            <td class="text-center text-muted" style="font-size:.85rem;">
-                                                <?= $p->comment_count ?></td>
-                                            <td>
-                                                <a href="news?action=delete&post_id=<?= $p->getId() ?>"
-                                                    class="btn btn-sm btn-outline-danger py-0 px-2"
-                                                    onclick="return confirm('Delete this post?')" style="font-size:.75rem;">
-                                                    <i class="ti ti-trash"></i>
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
+                <?php if (($message ?? null) === 'post_updated'): ?>
+                    <div class="alert alert-success alert-dismissible fade show py-2 mb-3" role="alert">
+                        Post updated successfully.
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-white fw-bold">Basic Info</div>
+                            <div class="card-body">
+                                <div class="text-center mb-3">
+                                    <img src="<?= \Blog\Core\AvatarHelper::src($user) ?>" width="90" height="90"
+                                        class="rounded-circle border border-2 border-primary object-fit-cover"
+                                        alt="avatar">
+                                    <div class="fw-semibold mt-2"><?= htmlspecialchars($user->getName()) ?></div>
+                                    <small class="text-muted"><?= htmlspecialchars($user->getProfession()) ?></small>
+                                </div>
+                                <ul class="list-unstyled mb-0">
+                                    <li class="mb-3">
+                                        <small class="text-uppercase text-muted fw-semibold d-block"
+                                            style="font-size:.65rem;letter-spacing:.6px;">Full Name</small>
+                                        <span class="small"><?= htmlspecialchars($user->getName()) ?></span>
+                                    </li>
+                                    <li class="mb-3">
+                                        <small class="text-uppercase text-muted fw-semibold d-block"
+                                            style="font-size:.65rem;letter-spacing:.6px;">Email</small>
+                                        <span class="small"><?= htmlspecialchars($user->getEmail()) ?></span>
+                                    </li>
+                                    <li class="mb-3">
+                                        <small class="text-uppercase text-muted fw-semibold d-block"
+                                            style="font-size:.65rem;letter-spacing:.6px;">Profession</small>
+                                        <span
+                                            class="badge bg-success"><?= htmlspecialchars($user->getProfession()) ?></span>
+                                    </li>
+                                    <li>
+                                        <small class="text-uppercase text-muted fw-semibold d-block"
+                                            style="font-size:.65rem;letter-spacing:.6px;">Bio</small>
+                                        <span class="small text-muted"><?= htmlspecialchars($user->getBio()) ?></span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <!-- My Posts -->
+                <div class="mt-4">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                        <h6 class="fw-bold mb-0">My Posts <span
+                                class="badge bg-primary ms-1"><?= count($myPosts) ?></span>
+                        </h6>
+                    </div>
+                    <?php if (empty($myPosts)): ?>
+                        <p class="text-muted small">You haven't published any posts yet.</p>
+                    <?php else: ?>
+                        <div class="card border-0 shadow-sm">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="font-size:.75rem;">Title</th>
+                                            <th style="font-size:.75rem;">Category</th>
+                                            <th style="font-size:.75rem;">Date</th>
+                                            <th style="font-size:.75rem;" class="text-center"><i class="ti ti-thumb-up"></i>
+                                            </th>
+                                            <th style="font-size:.75rem;" class="text-center"><i class="ti ti-message"></i>
+                                            </th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($myPosts as $p): ?>
+                                            <tr>
+                                                <td>
+                                                    <a href="SinglePost?action=read&post_id=<?= $p->getId() ?>"
+                                                        class="text-decoration-none fw-medium text-dark"
+                                                        style="font-size:.88rem;">
+                                                        <?= htmlspecialchars($p->getTitle()) ?>
+                                                    </a>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary"
+                                                        style="font-size:.72rem;">
+                                                        <?= htmlspecialchars($p->category_name ?? '—') ?>
+                                                    </span>
+                                                </td>
+                                                <td class="text-muted" style="font-size:.8rem;">
+                                                    <?= (new DateTime($p->getCreatedAt()))->format('M j, Y') ?>
+                                                </td>
+                                                <td class="text-center text-muted" style="font-size:.85rem;">
+                                                    <?= $p->like_count ?>
+                                                </td>
+                                                <td class="text-center text-muted" style="font-size:.85rem;">
+                                                    <?= $p->comment_count ?></td>
+                                                <td class="d-flex gap-1">
+                                                    <button class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                                        data-bs-toggle="modal" data-bs-target="#editPostModal"
+                                                        data-id="<?= $p->getId() ?>"
+                                                        data-title="<?= htmlspecialchars($p->getTitle(), ENT_QUOTES) ?>"
+                                                        data-excerpt="<?= htmlspecialchars($p->getExcerpt(), ENT_QUOTES) ?>"
+                                                        data-body="<?= htmlspecialchars($p->getContent(), ENT_QUOTES) ?>"
+                                                        data-category="<?= $p->getCategory_id() ?>" style="font-size:.75rem;">
+                                                        <i class="ti ti-pencil"></i>
+                                                    </button>
+                                                    <a href="news?action=delete&post_id=<?= $p->getId() ?>"
+                                                        class="btn btn-sm btn-outline-danger py-0 px-2"
+                                                        onclick="return confirm('Delete this post?')" style="font-size:.75rem;">
+                                                        <i class="ti ti-trash"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <!-- Edit Post Modal -->
+    <div class="modal fade" id="editPostModal" tabindex="-1" aria-labelledby="editPostModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold" id="editPostModalLabel">Edit Post</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="<?= ROOT ?>profile">
+                    <input type="hidden" name="action" value="update_post">
+                    <input type="hidden" name="post_id" id="editPostId">
+                    <div class="modal-body row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Title</label>
+                            <input type="text" name="title" id="editTitle" class="form-control form-control-sm"
+                                required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Excerpt</label>
+                            <textarea name="excerpt" id="editExcerpt" class="form-control form-control-sm"
+                                rows="2"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Category</label>
+                            <select name="category_id" id="editCategory" class="form-select form-select-sm" required>
+                                <?php foreach ($categories as $cat): ?>
+                                    <option value="<?= $cat->getId() ?>"><?= htmlspecialchars($cat->getName()) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Body</label>
+                            <textarea name="body" id="editBody" class="form-control form-control-sm" rows="8"
+                                required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                    </div>
+                </form>
             </div>
         </div>
+    </div>
 
-    </div>
-    </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.getElementById('editPostModal').addEventListener('show.bs.modal', function(e) {
+        const btn = e.relatedTarget;
+        document.getElementById('editPostId').value = btn.dataset.id;
+        document.getElementById('editTitle').value = btn.dataset.title;
+        document.getElementById('editExcerpt').value = btn.dataset.excerpt;
+        document.getElementById('editBody').value = btn.dataset.body;
+        document.getElementById('editCategory').value = btn.dataset.category;
+    });
+    </script>
 </body>
 
 </html>

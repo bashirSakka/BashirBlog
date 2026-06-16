@@ -14,6 +14,8 @@ class UserModel extends Model
     private $gender;
     private $bio;
     private $dob;
+    private $avatar;
+    private $avatar_style;
     protected $table = 'accounts';
 
 
@@ -120,4 +122,29 @@ WHERE id = :id";
         return $this->dob;
     }
 
+    public function getAvatar(): ?string
+    {
+        return $this->avatar ?: null;
+    }
+
+    public function getAvatarStyle(): ?string
+    {
+        return $this->avatar_style ?: null;
+    }
+
+    public function updateAvatar(int $id, string $fileName): void
+    {
+        $this->get_row(
+            "UPDATE accounts SET avatar = :avatar WHERE id = :id",
+            ['avatar' => $fileName, 'id' => $id]
+        );
+    }
+
+    public function updateAvatarStyle(int $id, string $style): void
+    {
+        $this->get_row(
+            "UPDATE accounts SET avatar_style = :style, avatar = NULL WHERE id = :id",
+            ['style' => $style, 'id' => $id]
+        );
+    }
 }

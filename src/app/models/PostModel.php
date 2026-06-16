@@ -4,7 +4,7 @@ use Blog\Core\Model;
 use DateTime;
 class PostModel extends Model
 {
-    function createPost(string $title, string $body, int $category_id, int $user_id): void
+    function createPost(string $title, string $body, string $excerpt, int $category_id, int $user_id): void
     {
 
         $targetDir = FILELOAD . "/Posts/";
@@ -31,19 +31,18 @@ class PostModel extends Model
             $fileName = "default.png";
         }
 
-        $sql = "INSERT INTO posts (title, content, image_name, category_id, user_id) VALUES (:title, :content, :image_name, :category_id, :user_id)";
-
+        $sql = "INSERT INTO posts (title, content, excerpt, image_name, category_id, user_id) VALUES (:title, :content, :excerpt, :image_name, :category_id, :user_id)";
 
         $result = $this->get_row(
             $sql,
             [
                 ':title' => $title,
                 ':content' => $body,
+                ':excerpt' => $excerpt,
                 ':image_name' => $fileName,
                 ':category_id' => $category_id,
                 ':user_id' => $user_id,
             ]
-
         );
 
     }
@@ -167,14 +166,26 @@ class PostModel extends Model
     }
 
 
+    function updatePost(int $post_id, int $user_id, string $title, string $body, string $excerpt, int $category_id): void
+    {
+        $this->get_row(
+            "UPDATE posts SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id WHERE id = :id AND user_id = :user_id",
+            [':title' => $title, ':content' => $body, ':excerpt' => $excerpt, ':category_id' => $category_id, ':id' => $post_id, ':user_id' => $user_id]
+        );
+    }
+
     function getPosts(): array
     {
+        $result = $this->get_row("SELECT * FROM posts");
+        return $result ? $result : [];
+    }
 
-        $sql = "SELECT * FROM posts";
-
+    function searchPosts(string $query): array
+    {
+        $q = '%' . $query . '%';
         $result = $this->get_row(
-            $sql
-
+            "SELECT * FROM posts WHERE title LIKE :q OR excerpt LIKE :q",
+            [':q' => $q]
         );
         return $result ? $result : [];
     }
@@ -202,6 +213,7 @@ class PostModel extends Model
             $authorRow = $this->findById($p->getUser_id(), 'accounts')[0];
             $authorName = $authorRow->name ?? 'Unknown';
             $isAuthorAdmin = isset($authorRow->status) && $authorRow->status === 'admin';
+            $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
             $delete = $admin
                 ? "<a href=\"news?action=delete&post_id={$post_id}\" class=\"pc-delete-btn text-decoration-none text-dark\">
                    <i class=\"ti ti-trash\" aria-hidden=\"true\"></i>  
@@ -269,7 +281,9 @@ class PostModel extends Model
         $src = ROOT . "src/public/Posts/" . $p->getImgName();
         $likes = $this->getLikesCount($p->getId());
         $commentCount = $this->getCommentsCount($p->getId());
-        $authorName = $this->findById($p->getUser_id(), 'accounts')[0]->name;
+        $authorRow = $this->findById($p->getUser_id(), 'accounts')[0];
+        $authorName = $authorRow->name ?? 'Unknown';
+        $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
         $liked = $this->hasLiked($p->getId(), (int) $_SESSION['id']);
         $category = $this->findById($p->getCategory_id(), 'category')[0]->name;
         $date = (new \DateTime($p->getCreatedAt()))->format("M j, Y");
@@ -352,6 +366,8 @@ class PostModel extends Model
         $sql = "SELECT p.*,
                     cat.name AS category_name,
                     acc.name AS author_name,
+                    acc.avatar AS author_avatar,
+                    acc.avatar_style AS author_avatar_style,
                     (COUNT(DISTINCT l.user_id) + COUNT(DISTINCT c.id) + COUNT(DISTINCT sp.user_id)) AS trend_score
                 FROM posts p
                 LEFT JOIN likes l ON l.post_id = p.id AND l.created_at >= NOW() - INTERVAL " . (int) $days . " DAY

@@ -32,7 +32,7 @@
 
             <!-- Excerpt -->
             <div class="col-12">
-                <textarea class="form-control" rows="3" placeholder="Short Excerpt"
+                <textarea name="excerpt" class="form-control" rows="3" placeholder="Short Excerpt"
                     style="border-radius: var(--radius-input); border: 1.5px solid var(--rule); padding: .75rem; font-family: var(--font-body); transition: var(--transition);"></textarea>
             </div>
 

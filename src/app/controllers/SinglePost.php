@@ -8,6 +8,7 @@ class SinglePost extends Controller
 {
     public function index()
     {
+        $this->authGuard();
         $postModel = new PostModel();
         $userModel = new UserModel();
         $user = $userModel->getAboutInfo((int) $_SESSION['id']);

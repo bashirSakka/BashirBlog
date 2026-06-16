@@ -10,8 +10,8 @@
         <h5 class="pc-title"><?= htmlspecialchars($title) ?></h5>
         <p class="pc-excerpt"><?= htmlspecialchars($post_content) ?></p>
         <p class="badge-filter"><?= $category ?></p>
-        <p class="pc-author d-flex align-items-center gap-1" style="font-size:.75rem; color:var(--muted);">
-            <i class="ti ti-user" aria-hidden="true"></i>
+        <p class="pc-author d-flex align-items-center gap-2" style="font-size:.75rem; color:var(--muted);">
+            <img src="<?= $authorAvatar ?>" width="22" height="22" class="rounded-circle object-fit-cover" alt="">
             <?= htmlspecialchars($authorName) ?>
             <?php if ($isAuthorAdmin): ?>
                 <span class="badge bg-warning text-dark ms-1" style="font-size:.62rem; padding:.2em .45em;">Admin</span>

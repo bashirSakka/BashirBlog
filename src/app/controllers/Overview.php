@@ -10,7 +10,7 @@ class Overview extends Controller
 {
     public function index()
     {
-
+        $this->authGuard();
         $postModel = new PostModel();
         $posts = $postModel->getPosts();
         $userModel = new UserModel();
@@ -31,10 +31,11 @@ class Overview extends Controller
             } else {
                 $title = strip_tags(trim($_POST["title"]));
                 $body = trim($_POST["body"]);
+                $excerpt = strip_tags(trim($_POST['excerpt'] ?? ''));
                 $category_id = (int) $_POST["category_id"];
                 $user_id = (int) $_SESSION["id"];
                 $postModel = new PostModel();
-                $postModel->createPost($title, $body, $category_id, $user_id);
+                $postModel->createPost($title, $body, $excerpt, $category_id, $user_id);
                 header("location:" . $_SERVER["REQUEST_URI"]);
                 exit;
             }

@@ -5,6 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Dashboard — The.Blog</title>
+    <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href=" <?= ROOT ?>src/public/assets/css/dashboard.css">
@@ -31,7 +32,7 @@
                     <h4 class="fw-bold mb-0" id="pageTitle">Overview</h4>
                     <div class="d-flex align-items-center gap-3">
                         <span class="text-muted small"><?= date('l, F j Y') ?></span>
-                        <img src=" <?= ROOT ?>/assets/img/blog.jpg" width="38" height="38"
+                        <img src="<?= \Blog\Core\AvatarHelper::src($user) ?>" width="38" height="38"
                             class="rounded-circle border border-2 border-primary object-fit-cover" alt="avatar">
                     </div>
                 </div>

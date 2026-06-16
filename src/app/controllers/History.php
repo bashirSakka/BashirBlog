@@ -8,6 +8,7 @@ class History extends Controller
 {
     public function index()
     {
+        $this->authGuard();
         $userModel = new UserModel();
         $user = $userModel->getAboutInfo($_SESSION["id"]);
         $postModel = new PostModel();

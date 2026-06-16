@@ -5,6 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>News — The.Blog</title>
+    <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= ROOT ?>src/public/assets/css/dashboard.css">
@@ -24,18 +25,21 @@
                 <!-- Search bar -->
                 <div class="bg-search my-5 d-flex justify-content-center align-items-center mb-4 p-3 rounded-3 fade-up">
                     <div class="w-50">
-                        <div class="search-bar d-flex align-items-center gap-2 px-3 py-2 rounded-3 border">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                            <input class="w-100 border-0 bg-transparent no-outline" type="text"
-                                placeholder="Search stories, topics, authors…">
-                        </div>
+                        <form method="GET" action="<?= ROOT ?>news">
+                            <div class="search-bar d-flex align-items-center gap-2 px-3 py-2 rounded-3 border">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input class="w-100 border-0 bg-transparent no-outline" type="text" name="q"
+                                    placeholder="Search stories, topics, authors…"
+                                    value="<?= htmlspecialchars($searchQuery) ?>">
+                            </div>
+                        </form>
                         <div class="filter-scroll-wrap mt-3">
                             <div class="filter-badges" id="filterBadges">
                                 <span class="badge-filter active" data-filter="all">All</span>
                                 <?php foreach ($categories as $category): ?>
-                                    <span class="badge-filter" data-filter="<?= htmlspecialchars($category->getName()) ?>">
-                                        <?= htmlspecialchars($category->getName()) ?>
-                                    </span>
+                                        <span class="badge-filter" data-filter="<?= htmlspecialchars($category->getName()) ?>">
+                                            <?= htmlspecialchars($category->getName()) ?>
+                                        </span>
                                 <?php endforeach; ?>
                             </div>
                         </div>
@@ -45,7 +49,9 @@
                 <!-- Section header -->
                 <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
                     <h5 class="fw-bold mb-0">Trending News</h5>
-                    <a href="#" class="text-muted small text-decoration-none">See all →</a>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#writePostModal">
+                        <i class="ti ti-pencil-plus me-1"></i>Write Post
+                    </button>
                 </div>
 
                 <!-- Main grid -->
@@ -54,7 +60,7 @@
                     <!-- Posts column -->
                     <div class="col-lg-6">
                         <div class="row g-4">
-                            <?php $postModel->genPosts($isAdmin); ?>
+                            <?php $postModel->genPosts($isAdmin, $posts); ?>
                         </div>
                     </div>
 
@@ -66,42 +72,43 @@
                         </h6>
                         <div class="d-flex flex-column gap-3 position-sticky" style="top: 20px;">
                             <?php if (empty($trending)): ?>
-                                <p class="text-muted small">No trending posts yet.</p>
+                                    <p class="text-muted small">No trending posts yet.</p>
                             <?php else: ?>
-                                <?php foreach ($trending as $t): ?>
-                                    <a href="SinglePost?action=read&post_id=<?= $t->getId() ?>"
-                                        class="text-decoration-none text-dark">
-                                        <div class="card border-0 shadow-sm">
-                                            <div class="row g-0">
-                                                <div class="col-4 overflow-hidden ">
-                                                    <img src="<?= ROOT ?>src/public/Posts/<?= htmlspecialchars($t->getImgName()) ?>"
-                                                        class="img-fluid rounded-start object-fit-cover"
-                                                        style="width: 164px; height: 92px;" alt="">
-                                                </div>
-                                                <div class="col-8">
-                                                    <div
-                                                        class="card-body py-2 px-3 h-100 d-flex flex-column justify-content-between">
-                                                        <p class="card-text fw-medium mb-2" style="font-size:.9rem;">
-                                                            <?= htmlspecialchars($t->getTitle()) ?>
-                                                        </p>
-                                                        <div class="d-flex align-items-center gap-1 text-muted"
-                                                            style="font-size:.8rem;">
-                                                            <i class="ti ti-user-circle"></i>
-                                                            <span><?= htmlspecialchars($t->author_name ?? 'Unknown') ?></span>
-                                                            <span>·</span>
-                                                            <span class="badge bg-secondary bg-opacity-25 text-secondary"
-                                                                style="font-size:.65rem;">
-                                                                <?= htmlspecialchars($t->category_name ?? '') ?>
-                                                            </span>
-                                                            <span
-                                                                class="ms-auto"><?= (new DateTime($t->getCreatedAt()))->format('M j') ?></span>
+                                    <?php foreach ($trending as $t): ?>
+                                            <a href="SinglePost?action=read&post_id=<?= $t->getId() ?>"
+                                                class="text-decoration-none text-dark">
+                                                <div class="card border-0 shadow-sm">
+                                                    <div class="row g-0">
+                                                        <div class="col-4 overflow-hidden ">
+                                                            <img src="<?= ROOT ?>src/public/Posts/<?= htmlspecialchars($t->getImgName()) ?>"
+                                                                class="img-fluid rounded-start object-fit-cover"
+                                                                style="width: 164px; height: 92px;" alt="">
+                                                        </div>
+                                                        <div class="col-8">
+                                                            <div
+                                                                class="card-body py-2 px-3 h-100 d-flex flex-column justify-content-between">
+                                                                <p class="card-text fw-medium mb-2" style="font-size:.9rem;">
+                                                                    <?= htmlspecialchars($t->getTitle()) ?>
+                                                                </p>
+                                                                <div class="d-flex align-items-center gap-1 text-muted"
+                                                                    style="font-size:.8rem;">
+                                                                    <img src="<?= \Blog\Core\AvatarHelper::fromRaw($t->author_avatar ?? null, $t->author_avatar_style ?? null) ?>"
+                                                                        width="18" height="18" class="rounded-circle object-fit-cover" alt="">
+                                                                    <span><?= htmlspecialchars($t->author_name ?? 'Unknown') ?></span>
+                                                                    <span>·</span>
+                                                                    <span class="badge bg-secondary bg-opacity-25 text-secondary"
+                                                                        style="font-size:.65rem;">
+                                                                        <?= htmlspecialchars($t->category_name ?? '') ?>
+                                                                    </span>
+                                                                    <span
+                                                                        class="ms-auto"><?= (new DateTime($t->getCreatedAt()))->format('M j') ?></span>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    </a>
-                                <?php endforeach; ?>
+                                            </a>
+                                    <?php endforeach; ?>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -110,6 +117,55 @@
             </div>
         </div>
     </div>
+    <!-- Write Post Modal -->
+    <div class="modal fade" id="writePostModal" tabindex="-1" aria-labelledby="writePostModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="writePostModalLabel">Create a New Post</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form class="row g-3" enctype="multipart/form-data" method="post" action="">
+                        <div class="col-12">
+                            <input type="text" name="title" class="form-control" placeholder="Post Title" required>
+                        </div>
+                        <div class="col-md-6">
+                            <select class="form-select" name="category_id" required>
+                                <option value="" selected disabled>Category</option>
+                                <?php foreach ($categories as $category): ?>
+                                        <option value="<?= $category->getId() ?>"><?= htmlspecialchars($category->getName()) ?>
+                                        </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" class="form-control" placeholder="Author"
+                                value="<?= htmlspecialchars($user->getName()) ?>" readonly>
+                        </div>
+                        <div class="col-12">
+                            <textarea name="excerpt" class="form-control" rows="2"
+                                placeholder="Short excerpt (optional)"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <textarea name="body" class="form-control" rows="6" placeholder="Full content"
+                                required></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold mb-1">Cover Image</label>
+                            <input type="file" name="img" class="form-control" accept="image/*">
+                        </div>
+                        <div class="col-12 d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-outline-secondary"
+                                data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" name="post_blog" class="btn btn-primary">Publish Post</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 

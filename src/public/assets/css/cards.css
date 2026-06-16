@@ -1,16 +1,16 @@
 @import url('./global.css');
 
 .post-card {
-    background: #fff;
+    background: var(--surface);
     border-radius: 12px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--shadow-card);
     transition: transform var(--transition), box-shadow var(--transition);
     cursor: pointer;
 }
 
 .post-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 30px rgba(38, 82, 255, 0.10);
+    box-shadow: 0 12px 30px rgba(38, 82, 255, 0.18);
 }
 
 .post-card:hover .post-title {

@@ -8,6 +8,7 @@ class Settings extends Controller
 {
     public function index()
     {
+        $this->authGuard();
         $userModel = new UserModel();
         $user = $userModel->getAboutInfo((int) $_SESSION['id']);
         $isAdmin = isset($_SESSION['status']) && $_SESSION['status'] === 'admin';
@@ -32,6 +33,34 @@ class Settings extends Controller
                     $userModel->createAccount($name, $email, $pass, 'admin');
                 }
                 header("Location: " . ROOT . "settings?msg=admin_created");
+                exit;
+            }
+
+            if ($action === 'update_avatar_style') {
+                $style = $_POST['avatar_style'] ?? '';
+                if (in_array($style, \Blog\Core\AvatarHelper::VARIANTS, true)) {
+                    $userModel->updateAvatarStyle((int) $_SESSION['id'], $style);
+                }
+                header("Location: " . ROOT . "settings?msg=avatar_updated");
+                exit;
+            }
+
+            if ($action === 'update_avatar') {
+                if (!empty($_FILES['avatar']['name'])) {
+                    $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+                    $maxSize = 2 * 1024 * 1024;
+                    if (in_array($_FILES['avatar']['type'], $allowed) && $_FILES['avatar']['size'] <= $maxSize) {
+                        $dir = FILELOAD . 'avatars/';
+                        if (!is_dir($dir)) {
+                            mkdir($dir, 0777, true);
+                        }
+                        $ext = pathinfo($_FILES['avatar']['name'], PATHINFO_EXTENSION);
+                        $fileName = 'avatar_' . (int) $_SESSION['id'] . '.' . $ext;
+                        move_uploaded_file($_FILES['avatar']['tmp_name'], $dir . $fileName);
+                        $userModel->updateAvatar((int) $_SESSION['id'], $fileName);
+                    }
+                }
+                header("Location: " . ROOT . "settings?msg=avatar_updated");
                 exit;
             }
 

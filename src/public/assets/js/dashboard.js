@@ -29,47 +29,50 @@ function addSingleFile() {
   console.log(this.files[0]);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  input.addEventListener("change", addSingleFile);
-});
+if (input) {
+  document.addEventListener("DOMContentLoaded", () => {
+    input.addEventListener("change", addSingleFile);
+  });
+}
 
 const dropZone = document.getElementById("dropZone");
+if (dropZone) {
+  dropZone.addEventListener("click", () => input.click());
+  // Prevent default drag behavior
+  ["dragenter", "dragover", "dragleave", "drop"].forEach((event) => {
+    dropZone.addEventListener(event, (e) => e.preventDefault());
+  });
 
+  // Highlight on drag
+  ["dragenter", "dragover"].forEach((event) => {
+    dropZone.addEventListener(event, () => {
+      dropZone.style.borderColor = "var(--blue-mid)";
+      dropZone.style.background = "var(--blue-glow)";
+    });
+  });
+
+  // Remove highlight
+  ["dragleave", "drop"].forEach((event) => {
+    dropZone.addEventListener(event, () => {
+      dropZone.style.borderColor = "var(--rule)";
+      dropZone.style.background = "var(--blue-light)";
+    });
+  });
+
+  // Handle drop
+  dropZone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer.files[0];
+    handleFile(file);
+  });
+}
 // Click = open file picker
-dropZone.addEventListener("click", () => input.click());
-
-// Prevent default drag behavior
-["dragenter", "dragover", "dragleave", "drop"].forEach((event) => {
-  dropZone.addEventListener(event, (e) => e.preventDefault());
-});
-
-// Highlight on drag
-["dragenter", "dragover"].forEach((event) => {
-  dropZone.addEventListener(event, () => {
-    dropZone.style.borderColor = "var(--blue-mid)";
-    dropZone.style.background = "var(--blue-glow)";
-  });
-});
-
-// Remove highlight
-["dragleave", "drop"].forEach((event) => {
-  dropZone.addEventListener(event, () => {
-    dropZone.style.borderColor = "var(--rule)";
-    dropZone.style.background = "var(--blue-light)";
-  });
-});
-
-// Handle drop
-dropZone.addEventListener("drop", (e) => {
-  const file = e.dataTransfer.files[0];
-  handleFile(file);
-});
 
 // Handle manual selection
-input.addEventListener("change", () => {
-  handleFile(input.files[0]);
-});
-
+if (input) {
+  input.addEventListener("change", () => {
+    handleFile(input.files[0]);
+  });
+}
 // Shared logic
 function handleFile(file) {
   if (!file || !file.type.startsWith("image/")) return;

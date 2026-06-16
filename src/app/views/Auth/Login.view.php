@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login & Registration</title>
+    <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
     <link rel="stylesheet" href="<?= ROOT ?>src/public/assets/css/login.css">
 </head>
 
@@ -42,6 +43,9 @@
                         <a class="link" href="#">Forgot?</a>
                     </div>
 
+                    <?php if (!empty($error)): ?>
+                        <p style="color:#dc3545;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:.5rem .75rem;font-size:.85rem;margin-bottom:.5rem;"><?= htmlspecialchars($error) ?></p>
+                    <?php endif; ?>
                     <button type="submit" name="login" class="btn-primary">Sign In</button>
 
                     <div class="divider"><span>or</span></div>

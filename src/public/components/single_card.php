@@ -27,10 +27,12 @@
     <div class="d-flex align-items-center gap-3 mb-4">
         <div class="post-author-avatar d-flex align-items-center justify-content-center fw-semibold"
             style="font-size:.85rem;color:var(--blue-deep);background:var(--blue-glow);">
-            <?= strtoupper(substr($title, 0, 2)) ?>
+            <img src="<?= $authorAvatar ?>" />
         </div>
         <div>
-            <div class="post-author-name"><?= htmlspecialchars($authorName ?? 'Unknown') ?></div>
+
+            <div class="post-author-name"><?= htmlspecialchars($authorName ?? 'Unknown') ?>
+            </div>
             <div class="post-date"><?= htmlspecialchars($date ?? '') ?></div>
         </div>
     </div>

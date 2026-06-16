@@ -5,5 +5,9 @@
             "Blog\\Controllers\\": "src/app/controllers/",
             "Blog\\Models\\": "src/app/models/"
         }
+    },
+    "require": {
+        "dicebear/core": "^10.3",
+        "dicebear/styles": "^10.2"
     }
 }
