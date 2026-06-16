@@ -5,11 +5,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login & Registration</title>
-    <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
+    <script>
+    document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= ROOT ?>src/public/assets/css/login.css">
 </head>
 
 <body class="flex-center">
+
+    <?php if (($toast ?? null) === 'account_created'): ?>
+        <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9999">
+            <div id="signupToast" class="toast align-items-center text-bg-success border-0" role="alert"
+                aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body fw-semibold">
+                        Account created! You can now sign in.
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                        aria-label="Close"></button>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
     <main class="page flex-center">
         <section class="card">
             <div class="card-side card-side--left">
@@ -44,7 +62,9 @@
                     </div>
 
                     <?php if (!empty($error)): ?>
-                        <p style="color:#dc3545;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:.5rem .75rem;font-size:.85rem;margin-bottom:.5rem;"><?= htmlspecialchars($error) ?></p>
+                        <p
+                            style="color:#dc3545;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:.5rem .75rem;font-size:.85rem;margin-bottom:.5rem;">
+                            <?= htmlspecialchars($error) ?></p>
                     <?php endif; ?>
                     <button type="submit" name="login" class="btn-primary">Sign In</button>
 
@@ -68,7 +88,17 @@
         <footer class="credit">© <span id="year"></span> MyApp — All rights reserved</footer>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+    <?php if (($toast ?? null) === 'account_created'): ?>
+        document.addEventListener('DOMContentLoaded', function() {
+            var el = document.getElementById('signupToast');
+            if (el) bootstrap.Toast.getOrCreateInstance(el, {
+                delay: 4000
+            }).show();
+        });
+    <?php endif; ?>
+
     function togglePass() {
         const passwordInput = document.getElementById('password');
         const toggleButton = document.getElementById('togglePassword');

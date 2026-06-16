@@ -28,8 +28,38 @@
         </div>
 
         <div class="form-group">
-            <label for="dob">Date of Birth</label>
-            <input type="date" id="dob" name="dob">
+            <label>Date of Birth</label>
+            <div class="d-flex gap-2">
+                <select name="dob_day" class="form-select form-select-sm" style="width:80px;flex-shrink:0;">
+                    <option value="">Day</option>
+                    <?php for ($d = 1; $d <= 31; $d++): ?>
+                        <option value="<?= $d ?>"><?= $d ?></option>
+                    <?php endfor; ?>
+                </select>
+                <select name="dob_month" class="form-select form-select-sm" style="flex:1;">
+                    <option value="">Month</option>
+                    <?php foreach (['January','February','March','April','May','June','July','August','September','October','November','December'] as $i => $m): ?>
+                        <option value="<?= $i + 1 ?>"><?= $m ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <select name="dob_year" class="form-select form-select-sm" style="width:90px;flex-shrink:0;">
+                    <option value="">Year</option>
+                    <?php for ($y = date('Y') - 10; $y >= date('Y') - 100; $y--): ?>
+                        <option value="<?= $y ?>"><?= $y ?></option>
+                    <?php endfor; ?>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="mb-2">Gender</label>
+            <div class="btn-group d-flex gap-2" role="group">
+                <input type="radio" class="btn-check" value="male" id="gender_male" name="gender" autocomplete="off" checked>
+                <label class="btn btn-outline-primary" for="gender_male">Male</label>
+
+                <input type="radio" class="btn-check" value="female" id="gender_female" name="gender" autocomplete="off">
+                <label class="btn btn-outline-primary" for="gender_female">Female</label>
+            </div>
         </div>
 
         <div class="form-group">
@@ -66,6 +96,11 @@
             <textarea id="bio" name="bio" rows="4" placeholder="Write a few lines about yourself..."></textarea>
         </div>
 
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-danger py-2 mb-2" role="alert" style="font-size:.85rem;">
+                <?= htmlspecialchars($error) ?>
+            </div>
+        <?php endif; ?>
         <button type="submit" name="signup">Submit Form</button>
     </form>
     <br>

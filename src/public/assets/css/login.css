@@ -44,7 +44,8 @@ body {
 
 /* === Two-panel card === */
 .card {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 300px;
     width: 100%;
     max-width: 900px;
     min-height: 560px;
@@ -440,10 +441,10 @@ body {
 }
 
 /* === Responsive === */
-@media (max-width: 810px) {
+@media (max-width: 992px) {
     .card {
-        flex-direction: column;
-        max-width: 80%;
+        grid-template-columns: 1fr;
+        max-width: 480px;
         min-height: unset;
     }
 

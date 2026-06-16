@@ -29,7 +29,8 @@ class Login extends Controller
         } else {
             $error = null;
         }
-        $this->view('Auth/Login', ['error' => $error]);
+        $toast = $_GET['msg'] ?? null;
+        $this->view('Auth/Login', ['error' => $error, 'toast' => $toast]);
     }
 
 

@@ -12,7 +12,13 @@ class SignUp extends Controller
             $name = strip_tags(trim($_POST['name'] ?? ''));
             $email = filter_var(trim($_POST['email'] ?? ''), FILTER_SANITIZE_EMAIL);
             $pass = $_POST['password'] ?? '';
-            $dob = trim($_POST['dob'] ?? '');
+            $dobDay   = (int) ($_POST['dob_day']   ?? 0);
+            $dobMonth = (int) ($_POST['dob_month'] ?? 0);
+            $dobYear  = (int) ($_POST['dob_year']  ?? 0);
+            $dob = ($dobDay && $dobMonth && $dobYear)
+                ? sprintf('%04d-%02d-%02d', $dobYear, $dobMonth, $dobDay)
+                : '';
+            $gender = in_array($_POST['gender'] ?? '', ['male', 'female']) ? $_POST['gender'] : 'male';
             $profession = strip_tags(trim($_POST['profession'] ?? ''));
             $bio = strip_tags(trim($_POST['bio'] ?? ''));
 
@@ -22,8 +28,8 @@ class SignUp extends Controller
                     $this->view('Auth/SignUp', ['error' => $error]);
                     return;
                 }
-                $userModel->createAccount($name, $email, $pass, 'user', $dob, $profession, $bio);
-                header("Location: " . ROOT . "Login");
+                $userModel->createAccount($name, $email, $pass, 'user', $dob, $profession, $bio, $gender);
+                header("Location: " . ROOT . "Login?msg=account_created");
                 exit;
             } else {
                 $error = "All fields are required";

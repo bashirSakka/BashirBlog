@@ -37,9 +37,12 @@ WHERE id = :id";
         ];
         return $this->get_row($sql, $data);
     }
-    public function createAccount(string $name, string $email, string $pass, string $status = 'user', string $dob = '', string $profession = '', string $bio = ''): void
+    public function createAccount(string $name, string $email, string $pass, string $status = 'user', string $dob = '', string $profession = '', string $bio = '', string $gender = 'male'): void
     {
-        $sql = "INSERT INTO accounts (name, email, pass, status, dob, profession, bio) VALUES (:name, :email, :pass, :status, :dob, :profession, :bio)";
+        $variants = \Blog\Core\AvatarHelper::VARIANTS;
+        $defaultStyle = $variants[array_rand($variants)];
+
+        $sql = "INSERT INTO accounts (name, email, pass, status, dob, profession, bio, gender, avatar_style) VALUES (:name, :email, :pass, :status, :dob, :profession, :bio, :gender, :avatar_style)";
         $this->get_row($sql, [
             'name' => $name,
             'email' => $email,
@@ -48,6 +51,8 @@ WHERE id = :id";
             'dob' => $dob,
             'profession' => $profession,
             'bio' => $bio,
+            'gender' => $gender,
+            'avatar_style' => $defaultStyle,
         ]);
     }
 
