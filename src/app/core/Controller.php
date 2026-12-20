@@ -1,5 +1,8 @@
 <?php
 namespace Blog\Core;
+
+use Blog\Models\UserModel;
+
 class Controller
 {
     protected function authGuard(): void
@@ -20,6 +23,17 @@ class Controller
         $this->authGuard();
         if (!$this->isAdmin()) {
             header('Location: ' . ROOT . 'news');
+            exit;
+        }
+    }
+
+    /** Publishing and commenting wait until the address is confirmed, when the site asks for that. */
+    protected function verifiedGuard(): void
+    {
+        $this->authGuard();
+        $user = (new UserModel())->getAboutInfo((int) $_SESSION['id']);
+        if ($user->needsVerification()) {
+            header('Location: ' . ROOT . 'settings?msg=verify_needed');
             exit;
         }
     }

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The.Blog</title>
+    <?php include FILELOAD . 'components/head_meta.php'; ?>
     <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500&display=swap"
@@ -35,7 +35,9 @@
             </article>
 
             <!-- Comments -->
-            <?php include FILELOAD . 'components/comments_section.php'; ?>
+            <?php if (!$isDraft) {
+                include FILELOAD . 'components/comments_section.php';
+            } ?>
 
         </div>
     </main>

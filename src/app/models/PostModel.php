@@ -48,7 +48,7 @@ class PostModel extends Model
     }
 
     /** Deletes a cover image from disk unless it is the shared default or another post still uses it. */
-    private function removeImageFile(?string $imageName): void
+    public function removeImageFile(?string $imageName): void
     {
         if (!$imageName || $imageName === 'default.png') {
             return;
@@ -62,16 +62,22 @@ class PostModel extends Model
         }
     }
 
+    private const MAX_TITLE = 255;
+    private const TITLE_TOO_LONG = "The title can have at most 255 characters.";
+
     /** Returns a user-facing error message, or null on success. */
-    function createPost(string $title, string $body, string $excerpt, int $category_id, int $user_id): ?string
+    function createPost(string $title, string $body, string $excerpt, int $category_id, int $user_id, bool $draft = false): ?string
     {
+        if (mb_strlen($title) > self::MAX_TITLE) {
+            return self::TITLE_TOO_LONG;
+        }
         [$fileName, $error] = $this->storeUploadedImage();
         if ($error) {
             return $error;
         }
         $fileName ??= "default.png";
 
-        $sql = "INSERT INTO posts (title, content, excerpt, image_name, category_id, user_id) VALUES (:title, :content, :excerpt, :image_name, :category_id, :user_id)";
+        $sql = "INSERT INTO posts (title, content, excerpt, image_name, category_id, user_id, is_draft) VALUES (:title, :content, :excerpt, :image_name, :category_id, :user_id, :is_draft)";
 
         $this->get_row(
             $sql,
@@ -82,6 +88,7 @@ class PostModel extends Model
                 ':image_name' => $fileName,
                 ':category_id' => $category_id,
                 ':user_id' => $user_id,
+                ':is_draft' => (int) $draft,
             ]
         );
         return null;
@@ -146,10 +153,11 @@ class PostModel extends Model
         $this->removeImageFile($imageName);
     }
 
-    function getComments(int $post_id)
+    /** One page of a post's comments, newest first. */
+    function getComments(int $post_id, int $limit, int $offset)
     {
 
-        $sql = 'SELECT * FROM comments WHERE post_id = :post_id ORDER BY created_at DESC';
+        $sql = "SELECT * FROM comments WHERE post_id = :post_id ORDER BY created_at DESC, id DESC LIMIT $limit OFFSET $offset";
         $result = $this->get_row(
             $sql,
             [':post_id' => $post_id]
@@ -170,10 +178,13 @@ class PostModel extends Model
 
     /**
      * Updates the author's own post, replacing its cover if a new image was uploaded.
-     * A bad image does not block the text changes. Returns a user-facing error message, or null.
+     * A bad image does not block the text changes. $publish makes a draft public, dated now. Returns a user-facing error message, or null.
      */
-    function updatePost(int $post_id, int $user_id, string $title, string $body, string $excerpt, int $category_id): ?string
+    function updatePost(int $post_id, int $user_id, string $title, string $body, string $excerpt, int $category_id, bool $publish = false): ?string
     {
+        if (mb_strlen($title) > self::MAX_TITLE) {
+            return self::TITLE_TOO_LONG;
+        }
         $post = $this->getPost($post_id);
         if (!$post || (int) $post->getUser_id() !== $user_id) {
             return "You can only edit your own posts.";
@@ -182,7 +193,8 @@ class PostModel extends Model
         [$newImage, $error] = $this->storeUploadedImage();
 
         $this->get_row(
-            "UPDATE posts SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id, image_name = :image_name WHERE id = :id AND user_id = :user_id",
+            "UPDATE posts SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id, image_name = :image_name"
+                . ($publish && $post->is_draft ? ", is_draft = 0, created_at = NOW()" : "") . " WHERE id = :id AND user_id = :user_id",
             [':title' => $title, ':content' => $body, ':excerpt' => $excerpt, ':category_id' => $category_id, ':image_name' => $newImage ?? $oldImage, ':id' => $post_id, ':user_id' => $user_id]
         );
         if ($newImage) {
@@ -208,18 +220,11 @@ class PostModel extends Model
 
     private const NEWEST_FIRST = " ORDER BY p.created_at DESC, p.id DESC";
 
-    function getPosts(): array
+    /** One page of published posts, optionally narrowed by a search, a category and/or an author. */
+    function getFeedPage(string $search, int $category_id, int $limit, int $offset, int $author_id = 0): array
     {
         $viewer = (int) ($_SESSION['id'] ?? 0);
-        $result = $this->get_row(self::FEED_SQL . self::NEWEST_FIRST, [':viewer_like' => $viewer, ':viewer_save' => $viewer]);
-        return $result ? $result : [];
-    }
-
-    /** One page of the feed, optionally narrowed by a search and/or a category. */
-    function getFeedPage(string $search, int $category_id, int $limit, int $offset): array
-    {
-        $viewer = (int) ($_SESSION['id'] ?? 0);
-        [$where, $params] = $this->feedFilter($search, $category_id);
+        [$where, $params] = $this->feedFilter($search, $category_id, $author_id);
         $result = $this->get_row(
             self::FEED_SQL . $where . self::NEWEST_FIRST . " LIMIT $limit OFFSET $offset",
             [':viewer_like' => $viewer, ':viewer_save' => $viewer] + $params
@@ -227,15 +232,15 @@ class PostModel extends Model
         return $result ? $result : [];
     }
 
-    function countFeed(string $search, int $category_id): int
+    function countFeed(string $search, int $category_id, int $author_id = 0): int
     {
-        [$where, $params] = $this->feedFilter($search, $category_id);
+        [$where, $params] = $this->feedFilter($search, $category_id, $author_id);
         return (int) $this->get_row("SELECT COUNT(*) AS num FROM posts p" . $where, $params)[0]->num;
     }
 
-    private function feedFilter(string $search, int $category_id): array
+    private function feedFilter(string $search, int $category_id, int $author_id): array
     {
-        $conditions = [];
+        $conditions = ["p.is_draft = 0"];
         $params = [];
         if ($search !== '') {
             // Titles, excerpts, category names and author names.
@@ -249,16 +254,27 @@ class PostModel extends Model
             $conditions[] = "p.category_id = :category";
             $params[':category'] = $category_id;
         }
-        return [$conditions ? " WHERE " . implode(" AND ", $conditions) : "", $params];
+        if ($author_id) {
+            $conditions[] = "p.user_id = :author";
+            $params[':author'] = $author_id;
+        }
+        return [" WHERE " . implode(" AND ", $conditions), $params];
+    }
+
+    /** Id, author and date of every published post, newest first, for the sitemap. */
+    function getPublishedIndex(int $limit): array
+    {
+        return $this->get_row("SELECT p.id, p.user_id, p.created_at FROM posts p WHERE p.is_draft = 0" . self::NEWEST_FIRST . " LIMIT $limit") ?: [];
+    }
+
+    function isPublished(int $post_id): bool
+    {
+        return (bool) $this->get_row("SELECT 1 AS found FROM posts WHERE id = :id AND is_draft = 0", [':id' => $post_id]);
     }
 
     /** $feedQuery is carried through each card's buttons so they return to the same feed page. */
-    function genPosts(bool $admin = false, ?array $posts = null, array $feedQuery = []): void
+    function genPosts(bool $admin, array $posts, array $feedQuery = []): void
     {
-        if ($posts === null) {
-            $posts = $this->getPosts();
-        }
-
         foreach ($posts as $p) {
             $post_id = $p->getId();
             $actionUrl = fn(string $action) => 'news?' . htmlspecialchars(http_build_query(['action' => $action, 'post_id' => $post_id] + $feedQuery));
@@ -267,29 +283,15 @@ class PostModel extends Model
             $src = ROOT . "src/public/Posts/" . $p->getImgName();
             $createdAt = new DateTime($p->getCreatedAt());
             $createdAt = $createdAt->format("Y-m-d");
-            if (isset($p->like_count)) {
-                // Rows from the feed query already carry everything the card needs.
-                $likes = (int) $p->like_count;
-                $commentCount = (int) $p->comment_count;
-                $liked = (bool) $p->viewer_liked;
-                $saved = (bool) $p->viewer_saved;
-                $category = $p->category_name ?? 'Uncategorized';
-                $authorName = $p->author_name ?? 'Unknown';
-                $isAuthorAdmin = ($p->author_status ?? null) === 'admin';
-                $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($p->author_avatar ?? null, $p->author_avatar_style ?? null);
-            } else {
-                // Plain post rows (saved/history lists): look the details up per post.
-                $likes = $this->getLikesCount($post_id);
-                $category = $this->findRow($p->getCategory_id(), 'category')->name ?? 'Uncategorized';
-                $commentCount = $this->getCommentsCount($post_id);
-                $sessionId = (int) ($_SESSION['id'] ?? 0);
-                $liked = $this->hasLiked($post_id, $sessionId);
-                $saved = $this->hasSaved($post_id, $sessionId);
-                $authorRow = $this->findRow($p->getUser_id(), 'accounts');
-                $authorName = $authorRow->name ?? 'Unknown';
-                $isAuthorAdmin = isset($authorRow->status) && $authorRow->status === 'admin';
-                $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
-            }
+            $likes = (int) $p->like_count;
+            $commentCount = (int) $p->comment_count;
+            $liked = (bool) $p->viewer_liked;
+            $saved = (bool) $p->viewer_saved;
+            $category = $p->category_name ?? 'Uncategorized';
+            $authorName = $p->author_name ?? 'Unknown';
+            $isAuthorAdmin = ($p->author_status ?? null) === 'admin';
+            $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($p->author_avatar ?? null, $p->author_avatar_style ?? null);
+            $authorId = (int) $p->getUser_id();
             $delete = $admin
                 ? "<form method=\"POST\" action=\"{$actionUrl('delete')}\" class=\"m-0\">"
                    . \Blog\Core\Csrf::field()
@@ -363,6 +365,8 @@ class PostModel extends Model
         $likes = $this->getLikesCount($p->getId());
         $commentCount = $this->getCommentsCount($p->getId());
         $authorRow = $this->findRow($p->getUser_id(), 'accounts');
+        $authorId = (int) $p->getUser_id();
+        $isDraft = (bool) $p->is_draft;
         $authorName = $authorRow->name ?? 'Unknown';
         $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
         $liked = $this->hasLiked($p->getId(), (int) ($_SESSION['id'] ?? 0));
@@ -388,43 +392,61 @@ class PostModel extends Model
         $row = $this->get_row($sql, [':id' => $id]);
         return $row ? $row[0] : null;
     }
-    function getSavedPosts(int $user_id): array
+    /** One page of saved posts, last saved first. */
+    function getSavedPosts(int $user_id, int $limit, int $offset): array
     {
         $sql = "SELECT p.* FROM posts p
                 INNER JOIN saved_posts sp ON p.id = sp.post_id
-                WHERE sp.user_id = :user_id";
+                WHERE sp.user_id = :user_id
+                ORDER BY sp.created_at DESC, p.id DESC LIMIT $limit OFFSET $offset";
         $result = $this->get_row($sql, [':user_id' => $user_id]);
         return $result ? $result : [];
     }
 
 
 
-    function getLikedPosts(int $user_id): array
+    function countSavedPosts(int $user_id): int
+    {
+        return (int) $this->get_row("SELECT COUNT(*) AS num FROM saved_posts WHERE user_id = :id", [':id' => $user_id])[0]->num;
+    }
+
+    function countLikedPosts(int $user_id): int
+    {
+        return (int) $this->get_row("SELECT COUNT(*) AS num FROM likes WHERE user_id = :id", [':id' => $user_id])[0]->num;
+    }
+
+    function countCommentedPosts(int $user_id): int
+    {
+        return (int) $this->get_row("SELECT COUNT(DISTINCT post_id) AS num FROM comments WHERE user_id = :id", [':id' => $user_id])[0]->num;
+    }
+
+    /** One page of liked posts, last liked first. */
+    function getLikedPosts(int $user_id, int $limit, int $offset): array
     {
 
 
-        $sql = "SELECT DISTINCT
-                p.id, p.title, p.excerpt, p.content, 
-                 p.image_name, p.created_at
+        $sql = "SELECT p.id, p.title, p.excerpt, p.image_name, p.created_at
             FROM likes
             INNER JOIN posts p ON likes.post_id = p.id
-            WHERE likes.user_id = :id";
+            WHERE likes.user_id = :id
+            ORDER BY likes.created_at DESC, likes.id DESC LIMIT $limit OFFSET $offset";
 
 
         $result = $this->get_row($sql, [':id' => $user_id]);
         return $result ? $result : [];
     }
 
-    function getUserCommentPosts(int $user_id): array
+    /** One page of posts the user commented on, newest post first. */
+    function getUserCommentPosts(int $user_id, int $limit, int $offset): array
     {
 
 
         $sql = "SELECT DISTINCT
-                p.id, p.title, p.excerpt, p.content, p.image_name, p.created_at
+                p.id, p.title, p.excerpt, p.image_name, p.created_at
             FROM comments c
             INNER JOIN posts p ON c.post_id = p.id
             WHERE c.user_id = :id
-            ORDER BY p.created_at DESC";
+            ORDER BY p.created_at DESC, p.id DESC LIMIT $limit OFFSET $offset";
 
 
         $result = $this->get_row($sql, [':id' => $user_id]);
@@ -433,7 +455,13 @@ class PostModel extends Model
 
 
 
-    function getPostsByUser(int $user_id): array
+    function countPostsByUser(int $user_id): int
+    {
+        return (int) $this->get_row("SELECT COUNT(*) AS num FROM posts WHERE user_id = :id", [':id' => $user_id])[0]->num;
+    }
+
+    /** One page of the author's own posts, drafts first. */
+    function getPostsByUser(int $user_id, int $limit, int $offset): array
     {
         $sql = "SELECT p.*, cat.name AS category_name,
                     COUNT(DISTINCT l.user_id) AS like_count,
@@ -444,13 +472,15 @@ class PostModel extends Model
                 LEFT JOIN comments c ON c.post_id = p.id
                 WHERE p.user_id = :user_id
                 GROUP BY p.id
-                ORDER BY p.created_at DESC";
+                ORDER BY p.is_draft DESC, p.created_at DESC, p.id DESC LIMIT $limit OFFSET $offset";
         $result = $this->get_row($sql, [':user_id' => $user_id]);
         return $result ? $result : [];
     }
 
+    /** Posts with the most likes, comments and saves in the last $days days. */
     function getTrendingPosts(int $days = 7, int $limit = 5): array
     {
+        $recent = "created_at >= NOW() - INTERVAL " . $days . " DAY";
         $sql = "SELECT p.*,
                     cat.name AS category_name,
                     acc.name AS author_name,
@@ -458,38 +488,18 @@ class PostModel extends Model
                     acc.avatar_style AS author_avatar_style,
                     (COUNT(DISTINCT l.user_id) + COUNT(DISTINCT c.id) + COUNT(DISTINCT sp.user_id)) AS trend_score
                 FROM posts p
-                LEFT JOIN likes l ON l.post_id = p.id
-                LEFT JOIN comments c ON c.post_id = p.id AND c.created_at >= NOW() - INTERVAL " . (int) $days . " DAY
-                LEFT JOIN saved_posts sp ON sp.post_id = p.id
+                LEFT JOIN likes l ON l.post_id = p.id AND l.$recent
+                LEFT JOIN comments c ON c.post_id = p.id AND c.$recent
+                LEFT JOIN saved_posts sp ON sp.post_id = p.id AND sp.$recent
                 LEFT JOIN category cat ON p.category_id = cat.id
                 LEFT JOIN accounts acc ON p.user_id = acc.id
+                WHERE p.is_draft = 0
                 GROUP BY p.id
                 HAVING trend_score > 0
                 ORDER BY trend_score DESC
                 LIMIT " . (int) $limit;
         $result = $this->get_row($sql);
         return $result ? $result : [];
-    }
-
-    function getUserLikedPostsCount(int $user_id): int
-    {
-
-        $stmt = $this->get_row("SELECT COUNT(*) as count FROM likes WHERE user_id = :id", [':id' => $user_id]);
-        return $stmt ? (int) $stmt[0]->count : 0;
-    }
-
-    // ── Rendering ─────────────────────────────────────────────────────────────────
-
-
-
-    function genLikedPosts(int $user_id, bool $admin = false): void
-    {
-        $this->genPosts($admin, $this->getLikedPosts($user_id));
-    }
-
-    function genCommentedPosts(int $user_id, bool $admin = false): void
-    {
-        $this->genPosts($admin, $this->getUserCommentPosts($user_id));
     }
 
     private $id;
@@ -499,7 +509,6 @@ class PostModel extends Model
     private $title;
     private $content;
     private $excerpt;
-    private $author_id;
     private $created_at;
     private ?string $image_name;
     protected $table = 'posts';
@@ -531,10 +540,6 @@ class PostModel extends Model
     public function getExcerpt()
     {
         return $this->excerpt;
-    }
-    public function getAuthorId()
-    {
-        return $this->author_id;
     }
     public function getCreatedAt()
     {

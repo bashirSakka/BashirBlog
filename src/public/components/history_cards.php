@@ -1,85 +1,54 @@
-<?php if (!empty($likedPosts) || !empty($commentedPosts)): ?>
-
-    <ul class="nav nav-pills mb-4 gap-1" id="historyTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active d-flex align-items-center gap-2" id="liked-tab-btn"
-                data-bs-toggle="pill" data-bs-target="#liked-tab" type="button" role="tab">
-                <i class="ti ti-heart-filled"></i> Liked
-                <span class="badge bg-white text-danger ms-1" style="font-size:.7rem;"><?= count($likedPosts) ?></span>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link d-flex align-items-center gap-2" id="commented-tab-btn"
-                data-bs-toggle="pill" data-bs-target="#commented-tab" type="button" role="tab">
-                <i class="ti ti-message"></i> Commented
-                <span class="badge bg-white text-primary ms-1" style="font-size:.7rem;"><?= count($commentedPosts) ?></span>
-            </button>
-        </li>
+<?php if ($likedCount || $commentedCount): ?>
+    <?php
+    $tabs = [
+        'liked' => ['Liked', 'ti-heart-filled', 'danger', $likedCount],
+        'commented' => ['Commented', 'ti-message', 'primary', $commentedCount],
+    ];
+    [$label, $icon, $color] = $tabs[$tab];
+    ?>
+    <ul class="nav nav-pills mb-4 gap-1">
+        <?php foreach ($tabs as $key => [$tabLabel, $tabIcon, $tabColor, $count]): ?>
+            <li class="nav-item">
+                <a class="nav-link d-flex align-items-center gap-2<?= $key === $tab ? ' active' : '' ?>"
+                    href="history?tab=<?= $key ?>" <?= $key === $tab ? 'aria-current="page"' : '' ?>>
+                    <i class="ti <?= $tabIcon ?>" aria-hidden="true"></i> <?= $tabLabel ?>
+                    <span class="badge bg-white text-<?= $tabColor ?> ms-1" style="font-size:.7rem;"><?= $count ?></span>
+                </a>
+            </li>
+        <?php endforeach; ?>
     </ul>
 
-    <div class="tab-content" id="historyTabContent">
-
-        <div class="tab-pane fade show active" id="liked-tab" role="tabpanel">
-            <?php if (empty($likedPosts)): ?>
-                <p class="text-muted" style="font-size:.9rem;">No liked posts yet.</p>
-            <?php else: ?>
-                <div class="row g-4">
-                    <?php foreach ($likedPosts as $post):
-                        $date = (new DateTime($post->getCreatedAt()))->format('M j, Y'); ?>
-                        <div class="col-12 col-md-6 col-lg-4">
-                            <article class="post-card reveal h-100 p-4">
-                                <span class="badge bg-danger mb-2" style="font-size:.7rem;">
-                                    <i class="ti ti-heart-filled me-1"></i> Liked
-                                </span>
-                                <h3 class="post-title mt-2 mb-2"><?= htmlspecialchars($post->getTitle()) ?></h3>
-                                <p class="post-excerpt text-secondary mb-3" style="font-size:.83rem">
-                                    <?= htmlspecialchars($post->getExcerpt()) ?>…</p>
-                                <div class="post-meta d-flex gap-2 align-items-center pt-3 mt-auto"
-                                    style="font-size:.72rem; color:var(--muted)">
-                                    <span><?= $date ?></span>
-                                    <span class="ms-auto">
-                                        <a href="SinglePost?action=read&post_id=<?= $post->getId() ?>"
-                                            class="text-primary text-decoration-none" style="font-size:.75rem;">Read →</a>
-                                    </span>
-                                </div>
-                            </article>
+    <?php if (!$posts): ?>
+        <p class="text-muted" style="font-size:.9rem;">No <?= $tab ?> posts yet.</p>
+    <?php else: ?>
+        <div class="row g-4">
+            <?php foreach ($posts as $post):
+                $date = (new DateTime($post->getCreatedAt()))->format('M j, Y'); ?>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <article class="post-card reveal h-100 p-4">
+                        <span class="badge bg-<?= $color ?> mb-2" style="font-size:.7rem;">
+                            <i class="ti <?= $icon ?> me-1" aria-hidden="true"></i> <?= $label ?>
+                        </span>
+                        <h3 class="post-title mt-2 mb-2"><?= htmlspecialchars($post->getTitle()) ?></h3>
+                        <p class="post-excerpt text-secondary mb-3" style="font-size:.83rem">
+                            <?= htmlspecialchars($post->getExcerpt()) ?>…</p>
+                        <div class="post-meta d-flex gap-2 align-items-center pt-3 mt-auto"
+                            style="font-size:.72rem; color:var(--muted)">
+                            <span><?= $date ?></span>
+                            <span class="ms-auto">
+                                <a href="SinglePost?action=read&post_id=<?= $post->getId() ?>"
+                                    class="text-primary text-decoration-none" style="font-size:.75rem;">Read →</a>
+                            </span>
                         </div>
-                    <?php endforeach; ?>
+                    </article>
                 </div>
-            <?php endif; ?>
+            <?php endforeach; ?>
         </div>
-
-        <div class="tab-pane fade" id="commented-tab" role="tabpanel">
-            <?php if (empty($commentedPosts)): ?>
-                <p class="text-muted" style="font-size:.9rem;">No commented posts yet.</p>
-            <?php else: ?>
-                <div class="row g-4">
-                    <?php foreach ($commentedPosts as $post):
-                        $date = (new DateTime($post->getCreatedAt()))->format('M j, Y'); ?>
-                        <div class="col-12 col-md-6 col-lg-4">
-                            <article class="post-card reveal h-100 p-4">
-                                <span class="badge bg-primary mb-2" style="font-size:.7rem;">
-                                    <i class="ti ti-message me-1"></i> Commented
-                                </span>
-                                <h3 class="post-title mt-2 mb-2"><?= htmlspecialchars($post->getTitle()) ?></h3>
-                                <p class="post-excerpt text-secondary mb-3" style="font-size:.83rem">
-                                    <?= htmlspecialchars($post->getExcerpt()) ?>…</p>
-                                <div class="post-meta d-flex gap-2 align-items-center pt-3 mt-auto"
-                                    style="font-size:.72rem; color:var(--muted)">
-                                    <span><?= $date ?></span>
-                                    <span class="ms-auto">
-                                        <a href="SinglePost?action=read&post_id=<?= $post->getId() ?>"
-                                            class="text-primary text-decoration-none" style="font-size:.75rem;">Read →</a>
-                                    </span>
-                                </div>
-                            </article>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </div>
-
-    </div>
+        <?php
+        [$pagePath, $filters] = ['history', ['tab' => $tab]];
+        include FILELOAD . 'components/pagination.php';
+        ?>
+    <?php endif; ?>
 
 <?php else: ?>
     <div class="col-12">

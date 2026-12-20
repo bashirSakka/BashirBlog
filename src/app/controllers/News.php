@@ -13,24 +13,32 @@ class News extends Controller
     {
         if (isset($_POST['post_blog'])) {
             Csrf::requirePost();
+            $this->verifiedGuard();
+            $draft   = $_POST['post_blog'] === 'draft';
             $title   = strip_tags(trim($_POST['title'] ?? ''));
             $body    = trim($_POST['body'] ?? '');
             $excerpt = strip_tags(trim($_POST['excerpt'] ?? ''));
             $cat_id  = (int) ($_POST['category_id'] ?? 0);
-            if ($title && $body && $cat_id) {
-                $error = (new PostModel())->createPost($title, $body, $excerpt, $cat_id, (int) $_SESSION['id']);
-                if ($error) {
-                    $_SESSION['post_error'] = $error;
-                }
+            $error = $title && $body && $cat_id
+                ? (new PostModel())->createPost($title, $body, $excerpt, $cat_id, (int) $_SESSION['id'], $draft)
+                : 'Title, category and content are required.';
+            if ($error) {
+                $_SESSION['post_error'] = $error;
             }
-            header('Location: ' . ROOT . 'news');
+            header('Location: ' . ROOT . ($draft && !$error ? 'profile?msg=draft_saved' : 'news'));
             exit;
         }
     }
 
-    /** Back to the feed page the visitor was on. */
+    /** Back to the feed or author page the visitor was on. */
     private function backToFeed(array $feedQuery): void
     {
+        $author = (int) ($_GET['author'] ?? 0);
+        if ($author) {
+            $query = ['id' => $author] + array_intersect_key($feedQuery, ['page' => 1]);
+            header("Location: " . ROOT . "Author?" . http_build_query($query));
+            exit;
+        }
         header("Location: " . ROOT . "news" . ($feedQuery ? '?' . http_build_query($feedQuery) : ''));
         exit;
     }
@@ -69,12 +77,14 @@ class News extends Controller
             }
             $this->backToFeed($feedQuery);
         }
+        // Drafts and posts deleted in the meantime can't be liked or saved.
+        $isPublished = $isWrite && $post_id && $postModel->isPublished((int) $post_id);
         if ($action === 'like' && $post_id) {
-            $postModel->toggleLike($userId, (int) $post_id);
+            $isPublished && $postModel->toggleLike($userId, (int) $post_id);
             $this->backToFeed($feedQuery);
         }
         if ($action === 'save' && $post_id) {
-            $postModel->toggleSave((int) $post_id, $userId);
+            $isPublished && $postModel->toggleSave((int) $post_id, $userId);
             $this->backToFeed($feedQuery);
         }
         $postError = $_SESSION['post_error'] ?? null;
@@ -82,7 +92,13 @@ class News extends Controller
         $trending = $postModel->getTrendingPosts();
         $pager = new Pager($page, $postModel->countFeed($searchQuery, $categoryId));
         $posts = $postModel->getFeedPage($searchQuery, $categoryId, $pager->perPage, $pager->offset);
-        $this->view('dashboard/news', ['user' => $user, 'postModel' => $postModel, 'posts' => $posts, 'pager' => $pager, 'filters' => $filters, 'feedQuery' => $feedQuery, 'categoryId' => $categoryId, 'searchQuery' => $searchQuery, 'isAdmin' => $isAdmin, 'categories' => $categories, 'trending' => $trending, 'postError' => $postError]);
+        $this->view('dashboard/news', ['user' => $user, 'postModel' => $postModel, 'posts' => $posts, 'pager' => $pager, 'filters' => $filters, 'feedQuery' => $feedQuery, 'categoryId' => $categoryId, 'searchQuery' => $searchQuery, 'isAdmin' => $isAdmin, 'categories' => $categories, 'trending' => $trending, 'postError' => $postError, 'meta' => [
+            'title' => 'News',
+            'description' => 'The latest stories and opinions on The.Blog.',
+            'url' => ROOT . 'news' . ($feedQuery ? '?' . http_build_query($feedQuery) : ''),
+            // Search results are endless variations of the same list.
+            'noindex' => $searchQuery !== '',
+        ]]);
     }
 
 

@@ -9,10 +9,11 @@ $config = (is_file($configFile) ? require $configFile : []) + [
     'DB_USER' => 'root',
     'DB_PASS' => '',
     'ROOT' => 'http://localhost/Blog_System/', // full site address, ending in a slash
-    'MAIL_FROM' => 'no-reply@localhost', // sender of password-reset emails
+    'MAIL_FROM' => 'no-reply@localhost', // sender of the site's emails
+    'VERIFY_EMAIL' => false, // true: new members must confirm their address before posting (needs working email)
 ];
 
-foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'ROOT', 'MAIL_FROM'] as $key) {
+foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'ROOT', 'MAIL_FROM', 'VERIFY_EMAIL'] as $key) {
     define($key, $config[$key]);
 }
 define('FILELOAD', __DIR__ . '/../../public/');

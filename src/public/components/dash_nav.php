@@ -34,6 +34,14 @@
                         </div>
                     </a>
                 </li>
+            <li class="nav-item mb-1">
+                <a href="users" class="text-decoration-none">
+                    <div
+                        class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2 <?= ($_GET["url"] == "users") ? "active" : "" ?>">
+                        <i class="ti ti-users fs-5 text-primary"></i> Users
+                    </div>
+                </a>
+            </li>
             <?php endif; ?>
             <li class="nav-item mb-1">
                 <a href="news" class="text-decoration-none">
@@ -143,6 +151,14 @@
                         data-target="overview">
                         <i class="ti ti-home fs-5 text-primary"></i>
                         Overview
+                    </div>
+                </a>
+            </li>
+            <li class="nav-item mb-1">
+                <a href="users" class="text-decoration-none">
+                    <div
+                        class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2 <?= ($_GET["url"] == "users") ? "active" : "" ?>">
+                        <i class="ti ti-users fs-5 text-primary"></i> Users
                     </div>
                 </a>
             </li>

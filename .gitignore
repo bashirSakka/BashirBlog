@@ -4,3 +4,11 @@ node_modules/
 src/app/core/config.local.php
 src/app/core/secret.local.php*
 .phpunit.cache/
+
+# Pictures people upload
+src/public/avatars/*
+!src/public/avatars/.htaccess
+src/public/Posts/*
+!src/public/Posts/.htaccess
+!src/public/Posts/.gitkeep
+!src/public/Posts/default.png

@@ -34,6 +34,10 @@
                     'admin_created' => 'Admin account created successfully.',
                     'profile_updated' => 'Profile updated successfully.',
                     'avatar_updated' => 'Avatar updated successfully.',
+                    'email_updated' => 'Email address updated successfully.',
+                    'email_verified' => 'Email address confirmed. Thank you!',
+                    'email_link_sent' => 'Almost done. Open the link we sent to the new address to confirm it.',
+                    'verify_sent' => 'We sent you a new link. Check your spam folder if you don\'t see it.',
                 ];
                 $errors = [
                     'avatar_invalid' => 'Invalid image. Please upload a JPG, PNG, GIF or WebP file under 2 MB.',
@@ -42,9 +46,22 @@
                     'category_in_use' => 'Category not deleted. It still has posts, so choose a category to move them to.',
                     'admin_invalid' => 'Admin not created. Enter a name, a valid email and a password of at least 8 characters.',
                     'admin_exists' => 'Admin not created. That name or email is already taken.',
+                    'name_taken' => 'Nothing was saved. That name is already taken.',
+                    'profile_too_long' => 'Nothing was saved. Names can have up to 50 characters, professions 100 and bios 225.',
+                    'verify_needed' => 'Please confirm your email address before posting or commenting.',
+                    'email_invalid' => 'Email not changed. Please enter a valid address of up to 50 characters.',
+                    'email_taken' => 'Email not changed. Another account already uses that address.',
+                    'email_wrong_password' => 'Email not changed. Your current password is incorrect.',
+                    'email_blocked' => 'Too many wrong passwords. Please try again in 15 minutes.',
+                    'email_limit' => 'Too many emails requested. Please try again in 15 minutes.',
+                    'email_failed' => 'The email could not be sent. Please try again later.',
+                    'delete_wrong_password' => 'Account not deleted. Your password is incorrect.',
+                    'delete_blocked' => 'Too many wrong passwords. Please try again in 15 minutes.',
+                    'delete_last_admin' => 'Account not deleted. You are the only admin, so make someone else an admin first.',
                     'password_wrong' => 'Nothing was saved. Your current password is incorrect.',
                     'password_short' => 'Nothing was saved. The new password must be at least 8 characters.',
                 ];
+                $message = is_string($message) ? $message : null;
                 if ($message && isset($errors[$message])): ?>
                         <div class="alert alert-danger alert-dismissible fade show py-2 mb-4" role="alert">
                             <?= $errors[$message] ?>
@@ -57,6 +74,8 @@
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
                 <?php endif; ?>
+
+                <?php include FILELOAD . 'components/verify_banner.php'; ?>
 
                 <div class="accordion" id="settingsAccordion">
 
@@ -142,7 +161,7 @@
                                     <div class="row g-3">
                                         <div class="col-12 col-md-6">
                                             <label class="form-label small fw-semibold">Name</label>
-                                            <input type="text" name="name" class="form-control form-control-sm"
+                                            <input type="text" name="name" class="form-control form-control-sm" maxlength="50"
                                                 value="<?= htmlspecialchars($user->getName() ?? '') ?>">
                                         </div>
                                         <div class="col-12 col-md-6">
@@ -161,16 +180,49 @@
                                         </div>
                                         <div class="col-12">
                                             <label class="form-label small fw-semibold">Bio</label>
-                                            <textarea name="bio" class="form-control form-control-sm"
+                                            <textarea name="bio" class="form-control form-control-sm" maxlength="225"
                                                 rows="2"><?= htmlspecialchars($user->getBio() ?? '') ?></textarea>
                                         </div>
                                         <div class="col-12">
                                             <label class="form-label small fw-semibold">Profession </label>
-                                            <input type="text" name="profession" class="form-control form-control-sm"
+                                            <input type="text" name="profession" class="form-control form-control-sm" maxlength="100"
                                                 value="<?= htmlspecialchars($user->getProfession() ?? '') ?>">
                                         </div>
                                     </div>
                                     <button type="submit" class="btn btn-primary btn-sm mt-3">Save Changes</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php $emailOpen = $message && str_starts_with($message, 'email_') && isset($errors[$message]); ?>
+                    <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button <?= $emailOpen ? '' : 'collapsed' ?> fw-semibold" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#emailSection">
+                                <i class="ti ti-mail me-2 fs-5"></i> Email Address
+                            </button>
+                        </h2>
+                        <div id="emailSection" class="accordion-collapse collapse <?= $emailOpen ? 'show' : '' ?>"
+                            data-bs-parent="#settingsAccordion">
+                            <div class="accordion-body pt-2">
+                                <p class="small text-muted">You sign in with <strong><?= htmlspecialchars($user->getEmail()) ?></strong>.</p>
+                                <form method="POST" action="<?= ROOT ?>account" class="row g-3">
+                                    <?= \Blog\Core\Csrf::field() ?>
+                                    <input type="hidden" name="action" value="change_email">
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label small fw-semibold" for="newEmail">New email address</label>
+                                        <input type="email" name="email" id="newEmail" class="form-control form-control-sm"
+                                            maxlength="50" autocomplete="email" required>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label small fw-semibold" for="emailPass">Current password</label>
+                                        <input type="password" name="current_pass" id="emailPass" class="form-control form-control-sm"
+                                            autocomplete="current-password" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-primary btn-sm">Change Email</button>
+                                    </div>
                                 </form>
                             </div>
                         </div>
@@ -268,12 +320,12 @@
                                             <div class="row g-3">
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label small fw-semibold">Name</label>
-                                                    <input type="text" name="name" class="form-control form-control-sm"
+                                                    <input type="text" name="name" class="form-control form-control-sm" maxlength="50"
                                                         required>
                                                 </div>
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label small fw-semibold">Email</label>
-                                                    <input type="email" name="email" class="form-control form-control-sm"
+                                                    <input type="email" name="email" class="form-control form-control-sm" maxlength="50"
                                                         required>
                                                 </div>
                                                 <div class="col-12 col-md-4">
@@ -289,6 +341,33 @@
                             </div>
 
                     <?php endif; ?>
+
+                    <?php $deleteOpen = $message && str_starts_with($message, 'delete_'); ?>
+                    <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button <?= $deleteOpen ? '' : 'collapsed' ?> fw-semibold text-danger" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#deleteSection">
+                                <i class="ti ti-trash me-2 fs-5"></i> Delete Account
+                            </button>
+                        </h2>
+                        <div id="deleteSection" class="accordion-collapse collapse <?= $deleteOpen ? 'show' : '' ?>"
+                            data-bs-parent="#settingsAccordion">
+                            <div class="accordion-body pt-2">
+                                <p class="small">This permanently deletes your account, posts, comments, likes and pictures. It can't be undone.</p>
+                                <form method="POST" action="<?= ROOT ?>account" class="d-flex flex-wrap gap-2 align-items-end"
+                                    onsubmit="return confirm('Permanently delete your account and everything in it?')">
+                                    <?= \Blog\Core\Csrf::field() ?>
+                                    <input type="hidden" name="action" value="delete_account">
+                                    <div class="flex-grow-1">
+                                        <label class="form-label small fw-semibold" for="deletePass">Your password</label>
+                                        <input type="password" name="current_pass" id="deletePass" class="form-control form-control-sm"
+                                            autocomplete="current-password" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete My Account</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
 
                 </div>
             </div>

@@ -3,6 +3,7 @@ namespace Blog\Controllers;
 use Blog\Core\Auth;
 use Blog\Core\Controller;
 use Blog\Core\LoginThrottle;
+use Blog\Core\Mailer;
 use Blog\Models\UserModel;
 
 class ForgotPassword extends Controller
@@ -42,17 +43,10 @@ class ForgotPassword extends Controller
 
     private function sendLink(UserModel $user): void
     {
-        $body = "Hello " . $user->getName() . ",\r\n\r\n"
-            . "Someone asked to reset your password on The.Blog. To choose a new one, open this link within one hour:\r\n\r\n"
-            . Auth::resetLink($user) . "\r\n\r\n"
-            . "If this wasn't you, ignore this email. Your password stays the same.\r\n";
-        $headers = [
-            'From' => 'The.Blog <' . MAIL_FROM . '>',
-            'Content-Type' => 'text/plain; charset=UTF-8',
-        ];
         // Always the stored address, never the one typed into the form.
-        if (!@mail($user->getEmail(), 'Reset your password', $body, $headers)) {
-            error_log('ForgotPassword: the server could not send the reset email.');
-        }
+        Mailer::send($user->getEmail(), 'Reset your password', "Hello " . $user->getName() . ",\n\n"
+            . "Someone asked to reset your password on The.Blog. To choose a new one, open this link within one hour:\n\n"
+            . Auth::resetLink($user) . "\n\n"
+            . "If this wasn't you, ignore this email. Your password stays the same.\n");
     }
 }

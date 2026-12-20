@@ -1,7 +1,11 @@
 RewriteEngine On
 
-#accept loading actual files and directories
+# Never serve the code, the tests or the repository itself
+RewriteRule ^(\.git|\.claude|database|tests|vendor|src/app)(/|$) - [F,L]
+RewriteRule ^(composer\.(json|lock)|phpunit\.xml|dev-router\.php|CLAUDE\.md|README\.md|\.gitignore|\.env)$ - [F,L]
+
+# Real files and directories are served as they are
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-#send everything else to index.php
+# Everything else goes to index.php
 RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]

@@ -12,7 +12,7 @@
         <p class="badge-filter"><?= htmlspecialchars($category) ?></p>
         <p class="pc-author d-flex align-items-center gap-2" style="font-size:.75rem; color:var(--muted);">
             <img src="<?= htmlspecialchars($authorAvatar) ?>" width="22" height="22" class="rounded-circle object-fit-cover" alt="">
-            <?= htmlspecialchars($authorName) ?>
+            <a href="Author?id=<?= $authorId ?>" class="text-reset text-decoration-none"><?= htmlspecialchars($authorName) ?></a>
             <?php if ($isAuthorAdmin): ?>
                 <span class="badge bg-warning text-dark ms-1" style="font-size:.62rem; padding:.2em .45em;">Admin</span>
             <?php endif; ?>

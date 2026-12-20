@@ -17,6 +17,9 @@
     <?php
     $toasts = [
         'account_created' => 'Account created! You can now sign in.',
+        'verify_email' => 'Account created! Check your email for a link to confirm your address.',
+        'email_verified' => 'Email address confirmed. Thank you!',
+        'account_deleted' => 'Your account and everything in it has been deleted.',
         'password_reset' => 'Password changed! You can now sign in.',
     ];
     $toastText = is_string($toast ?? null) ? ($toasts[$toast] ?? null) : null;

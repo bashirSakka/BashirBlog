@@ -1,6 +1,7 @@
 <?php
 namespace Blog\Controllers;
 use Blog\Core\Controller;
+use Blog\Core\Mailer;
 
 class SignUp extends Controller
 {
@@ -35,6 +36,10 @@ class SignUp extends Controller
                     $this->view('Auth/SignUp', ['error' => 'Password must be at least ' . $userModel::MIN_PASSWORD . ' characters']);
                     return;
                 }
+                if ($tooLong = $userModel::tooLong(['name' => $name, 'email' => $email, 'profession' => $profession, 'bio' => $bio])) {
+                    $this->view('Auth/SignUp', ['error' => $tooLong]);
+                    return;
+                }
                 if ($userModel->findByEmail($email)) {
                     $error = "Email already exists";
                     $this->view('Auth/SignUp', ['error' => $error]);
@@ -43,6 +48,12 @@ class SignUp extends Controller
                 if (!$userModel->createAccount($name, $email, $pass, 'user', $dob, $profession, $bio, $gender)) {
                     $this->view('Auth/SignUp', ['error' => 'That name or email is already taken']);
                     return;
+                }
+                $user = $userModel->getAboutInfo($userModel->findByEmail($email)->getId());
+                if ($user->needsVerification()) {
+                    Mailer::sendVerification($user);
+                    header("Location: " . ROOT . "Login?msg=verify_email");
+                    exit;
                 }
                 header("Location: " . ROOT . "Login?msg=account_created");
                 exit;

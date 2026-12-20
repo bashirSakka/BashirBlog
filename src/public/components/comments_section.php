@@ -2,7 +2,7 @@
 
     <h5 class="fw-bold mb-4">
         Comments
-        <span class="badge bg-primary ms-2" style="font-size:.75rem;"><?= count($comments) ?></span>
+        <span class="badge bg-primary ms-2" style="font-size:.75rem;"><?= $commentCount ?></span>
     </h5>
 
     <?php if (empty($comments)): ?>
@@ -13,11 +13,11 @@
                 <div class="d-flex gap-3 mb-4 p-4  rounded-3 border">
                     <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
                         style="width:38px;height:38px;font-size:.82rem;">
-                        <?= strtoupper(substr($c->author, 0, 1)) ?>
+                        <?= htmlspecialchars(mb_strtoupper(mb_substr($c->author, 0, 1))) ?>
                     </div>
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="fw-semibold" style="font-size:.9rem;"><?= htmlspecialchars($c->author) ?></span>
+                            <a href="Author?id=<?= (int) $c->getUser_id() ?>" class="fw-semibold text-reset text-decoration-none" style="font-size:.9rem;"><?= htmlspecialchars($c->author) ?></a>
                             <span class="text-muted"
                                 style="font-size:.75rem;"><?= (new DateTime($c->getCreatedAt()))->format('M j, Y') ?></span>
                             <?php $isMine = $current_user_id && $c->getUser_id() == $current_user_id; ?>
@@ -56,6 +56,10 @@
                 <hr class="my-3 opacity-25">
             <?php endforeach; ?>
         </div>
+        <?php
+        [$pagePath, $filters, $pageParam, $pageAnchor] = ['SinglePost', ['post_id' => $post_id], 'cpage', '#comments'];
+        include FILELOAD . 'components/pagination.php';
+        ?>
     <?php endif; ?>
 
     <?php if ($current_user_id): ?>

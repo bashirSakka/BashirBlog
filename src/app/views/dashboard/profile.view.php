@@ -21,10 +21,17 @@
             <div class="main-content col p-4">
                 <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
                     <h5 class="fw-bold mb-0">My Profile</h5>
+                    <a href="Author?id=<?= $user->getId() ?>" class="small">View public page</a>
                 </div>
-                <?php if (($message ?? null) === 'post_updated'): ?>
+                <?php
+                $messages = [
+                    'post_updated' => 'Post updated successfully.',
+                    'post_published' => 'Your post is now public.',
+                    'draft_saved' => 'Draft saved. Only you can see it until you publish it.',
+                ];
+                if (is_string($message) && isset($messages[$message])): ?>
                     <div class="alert alert-success alert-dismissible fade show py-2 mb-3" role="alert">
-                        Post updated successfully.
+                        <?= $messages[$message] ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
@@ -75,11 +82,11 @@
                 <div class="mt-4">
                     <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
                         <h6 class="fw-bold mb-0">My Posts <span
-                                class="badge bg-primary ms-1"><?= count($myPosts) ?></span>
+                                class="badge bg-primary ms-1"><?= $pager->totalItems ?></span>
                         </h6>
                     </div>
                     <?php if (empty($myPosts)): ?>
-                        <p class="text-muted small">You haven't published any posts yet.</p>
+                        <p class="text-muted small">You haven't written any posts yet.</p>
                     <?php else: ?>
                         <div class="card border-0 shadow-sm">
                             <div class="table-responsive">
@@ -105,6 +112,9 @@
                                                         style="font-size:.88rem;">
                                                         <?= htmlspecialchars($p->getTitle()) ?>
                                                     </a>
+                                                    <?php if ($p->is_draft): ?>
+                                                        <span class="badge bg-warning text-dark ms-1">Draft</span>
+                                                    <?php endif; ?>
                                                 </td>
                                                 <td>
                                                     <span class="badge bg-secondary bg-opacity-10 text-secondary"
@@ -128,6 +138,7 @@
                                                         data-excerpt="<?= htmlspecialchars($p->getExcerpt(), ENT_QUOTES) ?>"
                                                         data-body="<?= htmlspecialchars($p->getContent(), ENT_QUOTES) ?>"
                                                         data-image="<?= ROOT ?>src/public/Posts/<?= htmlspecialchars($p->getImgName() ?? 'default.png') ?>"
+                                                        data-draft="<?= (int) $p->is_draft ?>"
                                                         data-category="<?= $p->getCategory_id() ?>" style="font-size:.75rem;">
                                                         <i class="ti ti-pencil"></i>
                                                     </button>
@@ -146,6 +157,10 @@
                                 </table>
                             </div>
                         </div>
+                        <?php
+                        $pagePath = 'profile';
+                        include FILELOAD . 'components/pagination.php';
+                        ?>
                     <?php endif; ?>
                 </div>
             </div>
@@ -167,7 +182,7 @@
                     <div class="modal-body row g-3">
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Title</label>
-                            <input type="text" name="title" id="editTitle" class="form-control form-control-sm"
+                            <input type="text" name="title" id="editTitle" class="form-control form-control-sm" maxlength="255"
                                 required>
                         </div>
                         <div class="col-12">
@@ -203,7 +218,9 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="editSave">Save Changes</button>
+                        <button type="submit" name="visibility" value="publish" class="btn btn-success btn-sm"
+                            id="editPublish" hidden>Publish</button>
                     </div>
                 </form>
             </div>
@@ -223,6 +240,9 @@
         document.getElementById('editExcerpt').value = btn.dataset.excerpt;
         document.getElementById('editBody').value = btn.dataset.body;
         document.getElementById('editCategory').value = btn.dataset.category;
+        const draft = btn.dataset.draft === '1';
+        document.getElementById('editPublish').hidden = !draft;
+        document.getElementById('editSave').textContent = draft ? 'Save draft' : 'Save Changes';
         document.getElementById('editImage').value = '';
         document.getElementById('editImagePreview').src = btn.dataset.image;
     });

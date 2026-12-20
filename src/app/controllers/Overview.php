@@ -35,17 +35,19 @@ class Overview extends Controller
     {
         if (isset($_POST["post_blog"])) {
             $this->requirePostCsrf();
+            $this->verifiedGuard();
+            $draft = $_POST['post_blog'] === 'draft';
             $title = strip_tags(trim($_POST['title'] ?? ''));
             $body = trim($_POST['body'] ?? '');
             $excerpt = strip_tags(trim($_POST['excerpt'] ?? ''));
             $category_id = (int) ($_POST['category_id'] ?? 0);
             $error = $title && $body && $category_id
-                ? (new PostModel())->createPost($title, $body, $excerpt, $category_id, (int) $_SESSION['id'])
+                ? (new PostModel())->createPost($title, $body, $excerpt, $category_id, (int) $_SESSION['id'], $draft)
                 : 'Title, category and content are required.';
             if ($error) {
                 $_SESSION['post_error'] = $error;
             }
-            header('Location: ' . ROOT . 'overview' . ($error ? '#uploadForm' : ''));
+            header('Location: ' . ROOT . ($error ? 'overview#uploadForm' : ($draft ? 'profile?msg=draft_saved' : 'overview')));
             exit;
         }
     }

@@ -11,7 +11,7 @@
             <?= \Blog\Core\Csrf::field() ?>
             <!-- Title -->
             <div class="col-12">
-                <input type="text" name="title" class="form-control" placeholder="Post Title"
+                <input type="text" name="title" class="form-control" placeholder="Post Title" maxlength="255"
                     style="border-radius: var(--radius-input); border: 1.5px solid var(--rule); padding: .75rem; font-family: var(--font-body); transition: var(--transition);">
             </div>
 
@@ -68,7 +68,9 @@
             <div class="col-12 d-flex justify-content-end gap-2">
                 <button type="reset" class="btn btn-outline-secondary"
                     style="border-radius: var(--radius-card); padding: .5rem 1.5rem; transition: var(--transition);">Cancel</button>
-                <button type="submit" name="post_blog" class="btn btn-primary"
+                <button type="submit" name="post_blog" value="draft" class="btn btn-outline-primary"
+                    style="border-radius: var(--radius-card); padding: .5rem 1.5rem;">Save draft</button>
+                <button type="submit" name="post_blog" value="publish" class="btn btn-primary"
                     style="border-radius: var(--radius-card); padding: .5rem 1.5rem; box-shadow: var(--shadow-btn); transition: var(--transition);">Publish
                     Post</button>
             </div>

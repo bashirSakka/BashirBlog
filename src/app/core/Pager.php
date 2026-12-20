@@ -8,7 +8,7 @@ class Pager
     public readonly int $offset;
 
     /** An out-of-range page is moved to the nearest real one. */
-    public function __construct(int $page, int $totalItems, public readonly int $perPage = 10)
+    public function __construct(int $page, public readonly int $totalItems, public readonly int $perPage = 10)
     {
         $this->totalPages = max(1, (int) ceil($totalItems / $perPage));
         $this->page = max(1, min($page, $this->totalPages));

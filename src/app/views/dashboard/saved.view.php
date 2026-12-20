@@ -27,6 +27,10 @@
             <div class="row g-4">
                 <?php include FILELOAD . '/components/saved_cards.php'; ?>
             </div>
+            <?php
+            $pagePath = 'saved';
+            include FILELOAD . 'components/pagination.php';
+            ?>
         </div>
 
     </div>

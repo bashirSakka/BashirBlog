@@ -15,12 +15,12 @@
         <?= \Blog\Core\Csrf::field() ?>
         <div class="form-group">
             <label for="fullname">Full Name</label>
-            <input type="text" id="fullname" name="name" placeholder="Enter your name" required>
+            <input type="text" id="fullname" name="name" placeholder="Enter your name" maxlength="50" required>
         </div>
 
         <div class="form-group">
             <label for="email">Email Address</label>
-            <input type="email" id="email" name="email" placeholder="example@email.com" required>
+            <input type="email" id="email" name="email" placeholder="example@email.com" maxlength="50" required>
         </div>
 
         <div class="form-group">
@@ -94,7 +94,7 @@
 
         <div class="form-group">
             <label for="bio">Short Bio</label>
-            <textarea id="bio" name="bio" rows="4" placeholder="Write a few lines about yourself..."></textarea>
+            <textarea id="bio" name="bio" rows="4" maxlength="225" placeholder="Write a few lines about yourself..."></textarea>
         </div>
 
         <?php if (!empty($error)): ?>

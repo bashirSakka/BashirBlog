@@ -11,13 +11,13 @@ class StatsModel extends Model
     public function totals(): array
     {
         $row = $this->get_row("SELECT
-            (SELECT COUNT(*) FROM posts) AS posts,
-            (SELECT COUNT(*) FROM posts WHERE " . self::RECENT . ") AS recent_posts,
+            (SELECT COUNT(*) FROM posts WHERE is_draft = 0) AS posts,
+            (SELECT COUNT(*) FROM posts WHERE is_draft = 0 AND " . self::RECENT . ") AS recent_posts,
             (SELECT COUNT(*) FROM category) AS categories,
-            (SELECT COUNT(DISTINCT category_id) FROM posts) AS used_categories,
+            (SELECT COUNT(DISTINCT category_id) FROM posts WHERE is_draft = 0) AS used_categories,
             (SELECT COUNT(*) FROM accounts WHERE status = 'user') AS users,
             (SELECT COUNT(DISTINCT p.user_id) FROM posts p
-                JOIN accounts a ON a.id = p.user_id WHERE a.status = 'user') AS posting_users")[0];
+                JOIN accounts a ON a.id = p.user_id WHERE a.status = 'user' AND p.is_draft = 0) AS posting_users")[0];
         $totals = [];
         foreach (['posts', 'recent_posts', 'categories', 'used_categories', 'users', 'posting_users'] as $key) {
             $totals[$key] = (int) $row->$key;
@@ -37,7 +37,7 @@ class StatsModel extends Model
         }
         foreach (['posts', 'comments', 'likes'] as $table) {
             $rows = $this->get_row(
-                "SELECT DATE(created_at) AS day, COUNT(*) AS total FROM $table WHERE " . self::RECENT . " GROUP BY DATE(created_at)"
+                "SELECT DATE(created_at) AS day, COUNT(*) AS total FROM $table WHERE " . ($table === 'posts' ? 'is_draft = 0 AND ' : '') . self::RECENT . " GROUP BY DATE(created_at)"
             ) ?: [];
             foreach ($rows as $row) {
                 if (isset($days[$row->day])) {
@@ -52,7 +52,7 @@ class StatsModel extends Model
     {
         return $this->get_row(
             "SELECT id, title, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age
-             FROM posts ORDER BY created_at DESC, id DESC LIMIT " . $limit
+             FROM posts WHERE is_draft = 0 ORDER BY created_at DESC, id DESC LIMIT " . $limit
         ) ?: [];
     }
 

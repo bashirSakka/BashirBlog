@@ -1,6 +1,8 @@
 <?php
 namespace Blog\Controllers;
 use Blog\Core\Controller;
+use Blog\Core\Pager;
+use Blog\Core\PostFormatter;
 use Blog\Models\PostModel;
 use Blog\Models\UserModel;
 
@@ -17,17 +19,25 @@ class SinglePost extends Controller
         }
         $userId = (int) ($_SESSION['id'] ?? 0);
 
+        // A draft exists only for its author, and nobody can react to it.
+        $post = $post_id ? $postModel->getPost($post_id) : null;
+        if ($post && $post->is_draft && (int) $post->getUser_id() !== $userId) {
+            $post = null;
+        }
+        $canReact = $post && !$post->is_draft;
+
         if ($action === 'like' && $post_id) {
             $this->requirePostCsrf();
-            $postModel->toggleLike((int) $_SESSION['id'], $post_id);
+            $canReact && $postModel->toggleLike((int) $_SESSION['id'], $post_id);
             header("Location: " . ROOT . "SinglePost?action=read&post_id=$post_id");
             exit;
         }
 
         if ($action === 'comment' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->requirePostCsrf();
+            $this->verifiedGuard();
             $body = strip_tags(trim($_POST['body'] ?? ''));
-            if ($body) {
+            if ($body && $canReact) {
                 $user = (new UserModel())->getAboutInfo($userId);
                 $postModel->addComment((int) $_SESSION['id'], $post_id, $user->getName(), $body);
             }
@@ -61,20 +71,35 @@ class SinglePost extends Controller
             exit;
         }
 
-        if (!$post_id || $postModel->getPost($post_id) === null) {
+        if (!$post) {
             http_response_code(404);
             $this->view('404');
             return;
         }
 
-        $comments = $postModel->getComments($post_id);
+        $commentCount = (int) $postModel->getCommentsCount($post_id);
+        $pager = new Pager((int) ($_GET['cpage'] ?? 1), $commentCount, 20);
+        $comments = $postModel->getComments($post_id, $pager->perPage, $pager->offset);
+        $text = html_entity_decode(strip_tags(PostFormatter::toHtml((string) $post->getContent())), ENT_QUOTES | ENT_HTML5);
+        $summary = mb_strimwidth(trim((string) preg_replace('/\s+/', ' ', $text)), 0, 160, '…');
         $this->view('post/singlePost', [
             'post' => $postModel,
             'post_id' => $post_id,
             'comments' => $comments,
+            'commentCount' => $commentCount,
+            'pager' => $pager,
+            'isDraft' => (bool) $post->is_draft,
             'current_user_id' => $userId,
             'is_admin' => ($_SESSION['status'] ?? null) === 'admin',
             'csrf_token' => $this->csrfToken(),
+            'meta' => [
+                'title' => $post->getTitle(),
+                'description' => $post->getExcerpt() ?: $summary,
+                'url' => ROOT . 'SinglePost?post_id=' . $post_id,
+                'image' => ROOT . 'src/public/Posts/' . ($post->getImgName() ?? 'default.png'),
+                'type' => 'article',
+                'noindex' => (bool) $post->is_draft,
+            ],
         ]);
     }
 }

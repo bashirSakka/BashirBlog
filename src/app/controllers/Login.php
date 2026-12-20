@@ -33,6 +33,11 @@ class Login extends Controller
 
             if ($user && password_verify($password, $user->getPass())) {
                 LoginThrottle::clear($email);
+                if ($user->isBanned()) {
+                    http_response_code(403);
+                    $this->view('Auth/Login', ['error' => 'This account has been suspended.', 'toast' => null]);
+                    return;
+                }
                 Auth::signIn($user, isset($_POST['remember']));
                 $redirect = $user->getStatus() == "admin" ? "overview" : "news";
                 header('Location: ' . ROOT . $redirect);

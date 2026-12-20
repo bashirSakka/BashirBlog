@@ -30,7 +30,7 @@ if (!empty($posts)) {
     <?php endforeach;
 } else { ?>
     <div class="col-12">
-        <div class="col-12">
+        <div>
             <div class="card border-0 shadow-sm text-center py-5">
                 <div class="card-body">
                     <h5 class="card-title mb-3">No saved posts yet</h5>
@@ -41,4 +41,5 @@ if (!empty($posts)) {
                 </div>
             </div>
         </div>
+    </div>
     <?php } ?>

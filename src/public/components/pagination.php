@@ -1,6 +1,7 @@
 <?php if ($pager->totalPages > 1):
-    $pageUrl = fn(int $n) => 'news?' . htmlspecialchars(http_build_query(['page' => $n] + $filters)); ?>
-    <nav aria-label="Posts pages" class="mt-2">
+    // The including page may set $pagePath, $filters, $pageParam and $pageAnchor.
+    $pageUrl = fn(int $n) => ($pagePath ?? 'news') . '?' . htmlspecialchars(http_build_query([$pageParam ?? 'page' => $n] + ($filters ?? []))) . ($pageAnchor ?? ''); ?>
+    <nav aria-label="Pages" class="mt-2">
         <ul class="pagination justify-content-center flex-wrap">
             <?php if ($pager->page > 1): ?>
                 <li class="page-item"><a class="page-link" rel="prev" href="<?= $pageUrl($pager->page - 1) ?>">Previous</a></li>

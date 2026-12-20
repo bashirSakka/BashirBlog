@@ -4,7 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Blog</title>
+    <?php
+    $meta = [
+        'title' => null,
+        'description' => 'A curated space for long-form thinking, sharp opinions, and stories that stay with you.',
+        'url' => ROOT,
+    ];
+    include FILELOAD . 'components/head_meta.php';
+    ?>
     <script>
     document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');
     </script>

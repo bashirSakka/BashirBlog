@@ -50,7 +50,7 @@ class Settings extends Controller
                 $name = strip_tags(trim($_POST['name'] ?? ''));
                 $email = filter_var(trim($_POST['email'] ?? ''), FILTER_SANITIZE_EMAIL);
                 $pass = $_POST['password'] ?? '';
-                if (!$name || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < UserModel::MIN_PASSWORD) {
+                if (!$name || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < UserModel::MIN_PASSWORD || UserModel::tooLong(['name' => $name, 'email' => $email])) {
                     $msg = 'admin_invalid';
                 } elseif ($userModel->findByEmail($email) || !$userModel->createAccount($name, $email, $pass, 'admin')) {
                     $msg = 'admin_exists';
@@ -130,14 +130,22 @@ class Settings extends Controller
                         exit;
                     }
                 }
+                if (UserModel::tooLong(['name' => $name, 'profession' => $profession, 'bio' => $bio])) {
+                    header("Location: " . ROOT . "settings?msg=profile_too_long");
+                    exit;
+                }
                 $pass = $newPass !== '' ? password_hash($newPass, PASSWORD_DEFAULT) : $user->getPass();
-                $userModel->updateInfo(
+                $saved = $userModel->updateInfo(
                     (int) $_SESSION['id'],
                     $name ?: $user->getName(),
                     $pass,
                     $bio,
                     $profession
                 );
+                if (!$saved) {
+                    header("Location: " . ROOT . "settings?msg=name_taken");
+                    exit;
+                }
                 if ($newPass !== '') {
                     Auth::refreshRemembered((int) $_SESSION['id']);
                 }

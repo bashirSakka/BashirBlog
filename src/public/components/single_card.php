@@ -9,6 +9,9 @@
         <span class="post-tag"><?= htmlspecialchars($category ?? 'Uncategorized') ?></span>
         <span class="post-read-time ms-auto"><?= $readTime ?? '5' ?> min read</span>
     </div>
+    <?php if ($isDraft): ?>
+    <p class="alert alert-warning py-2" role="status">This is a draft. Only you can see it. Publish it from your <a href="profile">Profile</a>.</p>
+    <?php else: ?>
     <div class="d-flex align-items-center gap-2">
         <form method="POST" action="singlePost?action=like&post_id=<?= $post_id ?>" class="m-0">
             <?= \Blog\Core\Csrf::field() ?>
@@ -22,6 +25,7 @@
             <span><?= $commentCount ?></span>
         </a>
     </div>
+    <?php endif; ?>
     <!-- Title -->
     <h1 class="post-title mb-4" id="title_post"><?= htmlspecialchars($title) ?></h1>
 
@@ -33,7 +37,7 @@
         </div>
         <div>
 
-            <div class="post-author-name"><?= htmlspecialchars($authorName ?? 'Unknown') ?>
+            <div class="post-author-name"><a href="Author?id=<?= $authorId ?>" class="text-reset text-decoration-none"><?= htmlspecialchars($authorName) ?></a>
             </div>
             <div class="post-date"><?= htmlspecialchars($date ?? '') ?></div>
         </div>
@@ -49,6 +53,7 @@
     <hr class="post-divider my-4">
 
     <!-- Footer: actions -->
+    <?php if (!$isDraft): ?>
     <div class="post-footer d-flex align-items-center justify-content-between flex-wrap gap-3">
 
         <!-- Like & Comment -->
@@ -67,4 +72,5 @@
         </button>
 
     </div>
+    <?php endif; ?>
 </div>

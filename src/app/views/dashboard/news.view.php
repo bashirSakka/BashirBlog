@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>News — The.Blog</title>
+    <?php include FILELOAD . 'components/head_meta.php'; ?>
     <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
@@ -21,6 +21,8 @@
             <?php include_once FILELOAD . '/components/dash_nav.php'; ?>
 
             <div class="main-content col p-4">
+
+                <?php include FILELOAD . 'components/verify_banner.php'; ?>
 
                 <!-- Search bar -->
                 <div class="bg-search my-5 d-flex justify-content-center align-items-center mb-4 p-3 rounded-3 fade-up">
@@ -161,7 +163,7 @@
                     <form class="row g-3" enctype="multipart/form-data" method="post" action="">
                         <?= \Blog\Core\Csrf::field() ?>
                         <div class="col-12">
-                            <input type="text" name="title" class="form-control" placeholder="Post Title" required>
+                            <input type="text" name="title" class="form-control" placeholder="Post Title" maxlength="255" required>
                         </div>
                         <div class="col-md-6">
                             <select class="form-select" name="category_id" required>
@@ -191,7 +193,8 @@
                         <div class="col-12 d-flex justify-content-end gap-2">
                             <button type="button" class="btn btn-outline-secondary"
                                 data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" name="post_blog" class="btn btn-primary">Publish Post</button>
+                            <button type="submit" name="post_blog" value="draft" class="btn btn-outline-primary">Save draft</button>
+                            <button type="submit" name="post_blog" value="publish" class="btn btn-primary">Publish Post</button>
                         </div>
                     </form>
                 </div>

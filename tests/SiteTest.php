@@ -1,6 +1,8 @@
 <?php
 namespace Blog\Tests;
 
+use Blog\Core\Auth;
+use Blog\Models\UserModel;
 use PDO;
 use PHPUnit\Framework\TestCase;
 
@@ -11,6 +13,7 @@ class SiteTest extends TestCase
     /** @var resource */
     private static $server;
     private static string $log;
+    private static string $temp;
     private static PDO $db;
     private static string $hash;
     private static array $imagesBefore;
@@ -22,15 +25,20 @@ class SiteTest extends TestCase
         self::$hash = password_hash(self::PASSWORD, PASSWORD_BCRYPT, ['cost' => 4]);
         self::$imagesBefore = self::images();
         self::$log = tempnam(sys_get_temp_dir(), 'blog');
+        // Its own temp folder, so failed logins counted here don't mix with the real site's or an earlier run's.
+        self::$temp = sys_get_temp_dir() . '/blog_test_' . bin2hex(random_bytes(6));
+        mkdir(self::$temp);
 
         $address = parse_url(ROOT, PHP_URL_HOST) . ':' . parse_url(ROOT, PHP_URL_PORT);
         if (@stream_socket_client("tcp://$address", timeout: 1)) {
             self::fail("$address is already in use. Set BLOG_TEST_PORT to a free port.");
         }
         self::$server = proc_open(
-            [PHP_BINARY, '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-S', $address, '-t', dirname(__DIR__), __DIR__ . '/router.php'],
+            [PHP_BINARY, '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'disable_functions=mail', '-S', $address, '-t', dirname(__DIR__), __DIR__ . '/router.php'],
             [['pipe', 'r'], ['file', self::$log, 'a'], ['file', self::$log, 'a']],
-            $pipes
+            $pipes,
+            null,
+            ['TMP' => self::$temp, 'TEMP' => self::$temp, 'TMPDIR' => self::$temp] + getenv()
         );
         $deadline = microtime(true) + 10;
         while (!@stream_socket_client("tcp://$address", timeout: 1)) {
@@ -48,12 +56,14 @@ class SiteTest extends TestCase
             proc_close(self::$server);
         }
         @unlink(self::$log);
+        array_map('unlink', glob(self::$temp . '/*'));
+        @rmdir(self::$temp);
     }
 
     protected function setUp(): void
     {
         self::$db->exec('DELETE FROM accounts; DELETE FROM category;');
-        $add = self::$db->prepare("INSERT INTO accounts (id, name, email, pass, gender, bio, status) VALUES (?, ?, ?, ?, 'male', '', ?)");
+        $add = self::$db->prepare("INSERT INTO accounts (id, name, email, pass, gender, bio, status, email_verified_at) VALUES (?, ?, ?, ?, 'male', '', ?, NOW())");
         $add->execute([1, 'Ann', 'ann@example.com', self::$hash, 'user']);
         $add->execute([2, 'Bob', 'bob@example.com', self::$hash, 'user']);
         $add->execute([3, 'Root', 'root@example.com', self::$hash, 'admin']);
@@ -112,7 +122,7 @@ class SiteTest extends TestCase
 
     public function testPrivatePagesStillNeedAnAccount(): void
     {
-        foreach (['overview', 'history', 'saved', 'profile', 'settings', 'help'] as $page) {
+        foreach (['overview', 'history', 'saved', 'profile', 'settings', 'help', 'users', 'account'] as $page) {
             $this->assertSame(ROOT . 'login', $this->get($page)['location'], $page);
         }
     }
@@ -275,12 +285,322 @@ class SiteTest extends TestCase
         $id = $this->addPost('Hello');
         $this->addComment($id, 3, 'nice');
         $this->login('root');
-        foreach (['overview', 'news', 'history', 'saved', 'profile', 'settings', 'help', "SinglePost?post_id=$id"] as $page) {
+        foreach (['overview', 'users', 'news', 'history', 'history?tab=commented', 'saved', 'profile', 'settings', 'help', 'Author?id=1', "SinglePost?post_id=$id"] as $page) {
             $this->assertSame(200, $this->get($page)['status'], $page);
         }
     }
 
+    // ── Sign-up, confirmation and password reset ──
+
+    public function testNewMemberMustConfirmAddressBeforePosting(): void
+    {
+        $id = $this->addPost('Hello');
+        $this->assertSame(ROOT . 'Login?msg=verify_email', $this->signUp(['email' => 'cat@example.com'])['location']);
+        $this->assertSame('user', $this->value("SELECT status FROM accounts WHERE name = 'Cat'"));
+        $this->login('cat');
+        $this->assertStringContainsString('Send a new link', $this->get('news')['body']);
+
+        $refused = ROOT . 'settings?msg=verify_needed';
+        $this->assertSame($refused, $this->publish('Too early')['location']);
+        $this->assertSame($refused, $this->post("SinglePost?action=comment&post_id=$id", ['csrf_token' => $this->token("SinglePost?post_id=$id"), 'body' => 'x'])['location']);
+
+        $link = Auth::verifyLink($this->user('cat'));
+        $this->assertSame(400, $this->get($this->path(str_replace('token=', 'token=0', $link)))['status']);
+        $this->assertSame(ROOT . 'settings?msg=email_verified', $this->get($this->path($link))['location']);
+        $this->publish('Now it works');
+        $this->assertSame(['Now it works', 'Hello'], $this->titles('news'));
+    }
+
+    public function testSignUpRejectsBadInput(): void
+    {
+        foreach ([
+            ['email' => 'ann@example.com'],
+            ['name' => 'Ann', 'email' => 'new@example.com'],
+            ['password' => 'short'],
+            ['name' => str_repeat('x', 51)],
+            ['bio' => str_repeat('x', 226)],
+            ['email' => 'not an email'],
+        ] as $fields) {
+            $this->assertStringContainsString('alert-danger', $this->signUp($fields)['body'], json_encode($fields));
+        }
+        $this->assertSame(3, (int) $this->value('SELECT COUNT(*) FROM accounts'));
+    }
+
+    public function testPasswordResetLinkWorksOnce(): void
+    {
+        $path = $this->path(Auth::resetLink($this->user('ann')));
+        parse_str(parse_url($path, PHP_URL_QUERY), $link);
+        $fields = $link + ['csrf_token' => $this->token($path), 'password' => 'brand-new-pass', 'password_confirm' => 'different-pass'];
+
+        $this->assertStringContainsString('do not match', $this->post('ResetPassword', $fields)['body']);
+        $fields['password_confirm'] = 'brand-new-pass';
+        $this->assertSame(ROOT . 'Login?msg=password_reset', $this->post('ResetPassword', $fields)['location']);
+        $this->assertTrue(password_verify('brand-new-pass', $this->value('SELECT pass FROM accounts WHERE id = 1')));
+        $this->assertSame(400, $this->get($path)['status']);
+    }
+
+    public function testForgotPasswordDoesNotRevealAccounts(): void
+    {
+        $known = uniqid() . '@example.com';
+        self::$db->exec("UPDATE accounts SET email = '$known' WHERE id = 1");
+        foreach ([$known, uniqid() . '@example.com'] as $email) {
+            $this->assertStringContainsString('If an account uses that address', $this->post('ForgotPassword', ['email' => $email, 'csrf_token' => $this->token('ForgotPassword')])['body']);
+        }
+    }
+
+    // ── Own account ──
+
+    public function testEmailChangesOnlyThroughTheLink(): void
+    {
+        $this->login('ann');
+        $this->assertStringContainsString('email_wrong_password', $this->account('change_email', ['email' => 'new@example.com', 'current_pass' => 'wrong'])['location']);
+        $this->assertStringContainsString('email_taken', $this->account('change_email', ['email' => 'bob@example.com'])['location']);
+        // Mail is switched off in the tests, so the request is refused and nothing changes.
+        $this->assertStringContainsString('email_failed', $this->account('change_email', ['email' => 'new@example.com'])['location']);
+        $this->assertSame('ann@example.com', $this->value('SELECT email FROM accounts WHERE id = 1'));
+
+        $path = $this->path(Auth::emailChangeLink($this->user('ann'), 'new@example.com'));
+        $this->assertSame(400, $this->get(str_replace('new%40', 'evil%40', $path))['status']);
+        $this->assertStringContainsString('email_verified', $this->get($path)['location']);
+        $this->assertSame('new@example.com', $this->value('SELECT email FROM accounts WHERE id = 1'));
+        $this->assertSame(400, $this->get($path)['status']);
+    }
+
+    public function testDeletingAnAccountRemovesEverythingInIt(): void
+    {
+        $this->login('ann');
+        $this->publish('Mine', ['img' => $this->png()]);
+        $image = $this->value('SELECT image_name FROM posts');
+        $mine = (int) $this->value('SELECT id FROM posts');
+        $other = $this->addPost('Not mine', user: 2);
+        $this->addComment($mine, 2, 'on mine');
+        $this->addComment($other, 1, 'by me');
+        self::$db->exec("INSERT INTO likes (post_id, user_id) VALUES ($mine, 2), ($other, 1), ($other, 2)");
+
+        $this->assertStringContainsString('delete_wrong_password', $this->account('delete_account', ['current_pass' => 'wrong'])['location']);
+        $this->assertSame(ROOT . 'Login?msg=account_deleted', $this->account('delete_account')['location']);
+
+        $this->assertSame(ROOT . 'login', $this->get('settings')['location']);
+        $this->assertSame(0, (int) $this->value('SELECT COUNT(*) FROM accounts WHERE id = 1'));
+        $this->assertSame('Not mine', $this->value('SELECT GROUP_CONCAT(title) FROM posts'));
+        $this->assertSame(0, (int) $this->value('SELECT COUNT(*) FROM comments'));
+        $this->assertSame('2', (string) $this->value('SELECT GROUP_CONCAT(user_id) FROM likes'));
+        $this->assertFileDoesNotExist(FILELOAD . "Posts/$image");
+    }
+
+    public function testLastAdminCannotDeleteTheirAccount(): void
+    {
+        $this->login('root');
+        $this->assertStringContainsString('delete_last_admin', $this->account('delete_account')['location']);
+        $this->assertSame(1, (int) $this->value('SELECT COUNT(*) FROM accounts WHERE id = 3'));
+    }
+
+    public function testTakenNameIsRefused(): void
+    {
+        $this->login('ann');
+        $response = $this->post('settings', ['csrf_token' => $this->token('settings'), 'action' => 'update_profile', 'name' => 'Bob']);
+        $this->assertSame(ROOT . 'settings?msg=name_taken', $response['location']);
+    }
+
+    // ── Managing users ──
+
+    public function testBanTakesEffectAtOnceAndCanBeLifted(): void
+    {
+        $this->login('ann');
+        $ann = $this->browser;
+        $this->browser = $this->newBrowser();
+        $this->login('root');
+        $root = $this->browser;
+        $this->assertStringContainsString('ann@example.com', $this->get('users?q=ann')['body']);
+        $this->assertStringEndsWith('msg=banned', $this->manage('ban', 1));
+
+        $this->browser = $ann;
+        $this->assertSame(ROOT . 'login', $this->get('settings')['location']);
+        $response = $this->post('login', ['login' => '1', 'user' => 'ann@example.com', 'password' => self::PASSWORD, 'csrf_token' => $this->token('login')]);
+        $this->assertSame(403, $response['status']);
+
+        $this->browser = $root;
+        $this->assertStringEndsWith('msg=unbanned', $this->manage('unban', 1));
+        $this->browser = $ann;
+        $this->login('ann');
+    }
+
+    public function testRolesChangeAtOnce(): void
+    {
+        $this->login('ann');
+        $ann = $this->browser;
+        $this->assertSame(ROOT . 'news', $this->get('users')['location']);
+        $this->assertSame(ROOT . 'news', $this->post('users', ['csrf_token' => $this->token('settings'), 'action' => 'promote', 'user_id' => 1])['location']);
+
+        $this->browser = $this->newBrowser();
+        $this->login('root');
+        $this->assertStringEndsWith('msg=promoted', $this->manage('promote', 1));
+        $this->assertStringEndsWith('msg=self', $this->manage('demote', 3));
+        $this->assertStringEndsWith('msg=failed', $this->manage('delete', 1));
+        $root = $this->browser;
+
+        $this->browser = $ann;
+        $this->assertSame(200, $this->get('users')['status']);
+        $this->browser = $root;
+        $this->assertStringEndsWith('msg=demoted', $this->manage('demote', 1));
+        $this->browser = $ann;
+        $this->assertSame(ROOT . 'news', $this->get('users')['location']);
+        $this->browser = $root;
+        $this->assertStringEndsWith('msg=deleted', $this->manage('delete', 1));
+        $this->assertSame(2, (int) $this->value('SELECT COUNT(*) FROM accounts'));
+    }
+
+    public function testAdminManagesCategoriesAndAdmins(): void
+    {
+        $this->addPost('Hello');
+        $this->login('root');
+        $send = fn(array $fields) => $this->post('settings', $fields + ['csrf_token' => $this->token('settings')])['location'];
+        $this->assertStringEndsWith('category_created', $send(['action' => 'create_category', 'category_name' => 'Art']));
+        $this->assertStringEndsWith('category_exists', $send(['action' => 'create_category', 'category_name' => 'Art']));
+        $this->assertStringEndsWith('category_in_use', $send(['action' => 'delete_category', 'category_id' => 1]));
+        $this->assertStringEndsWith('category_deleted', $send(['action' => 'delete_category', 'category_id' => 1, 'move_to' => 2]));
+        $this->assertSame(2, (int) $this->value('SELECT category_id FROM posts'));
+        $this->assertStringEndsWith('admin_created', $send(['action' => 'create_admin', 'name' => 'Eve', 'email' => 'eve@example.com', 'password' => self::PASSWORD]));
+        $this->browser = $this->newBrowser();
+        $this->login('eve');
+        $this->assertSame(200, $this->get('users')['status']);
+    }
+
+    // ── Drafts ──
+
+    public function testDraftIsPrivateUntilPublished(): void
+    {
+        $this->login('ann');
+        $this->assertSame(ROOT . 'profile?msg=draft_saved', $this->publish('Secret plan', ['post_blog' => 'draft'])['location']);
+        $id = (int) $this->value('SELECT id FROM posts');
+        self::$db->exec("UPDATE posts SET created_at = '2020-01-01' WHERE id = $id");
+        $ann = $this->browser;
+        $this->assertStringContainsString('This is a draft', $this->get("SinglePost?post_id=$id")['body']);
+
+        $public = ['news', 'news?q=Secret', 'Author?id=1', 'feed.xml', 'sitemap.xml'];
+        $this->browser = $this->newBrowser();
+        $this->login('root');
+        $this->assertSame(404, $this->get("SinglePost?post_id=$id")['status']);
+        foreach ([...$public, 'overview'] as $page) {
+            $body = $this->get($page)['body'];
+            $this->assertStringNotContainsString('Secret plan', $body, $page);
+            $this->assertStringNotContainsString("post_id=$id", $body, $page);
+        }
+        $token = $this->token('settings');
+        foreach (["news?action=like", "news?action=save", "SinglePost?action=like", "SinglePost?action=comment"] as $path) {
+            $this->assertSame(302, $this->post("$path&post_id=$id", ['csrf_token' => $token, 'body' => 'x'])['status'], $path);
+            $this->assertSame(302, $this->post("$path&post_id=999999", ['csrf_token' => $token, 'body' => 'x'])['status'], $path);
+        }
+        $this->assertSame(0, (int) $this->value('SELECT (SELECT COUNT(*) FROM likes) + (SELECT COUNT(*) FROM comments) + (SELECT COUNT(*) FROM saved_posts)'));
+
+        $this->browser = $ann;
+        $this->editPost($id, ['title' => 'Still secret']);
+        $this->assertSame(1, (int) $this->value('SELECT is_draft FROM posts'));
+        $this->editPost($id, ['title' => 'Public plan', 'visibility' => 'publish']);
+        $this->assertSame(['Public plan'], $this->titles('news'));
+        $this->assertNotSame('2020', $this->value('SELECT YEAR(created_at) FROM posts') . '');
+    }
+
+    // ── Lists, author pages and feeds ──
+
+    public function testLongListsAreSplitIntoPages(): void
+    {
+        for ($i = 1; $i <= 21; $i++) {
+            $id = $this->addPost("Post $i");
+            self::$db->exec("INSERT INTO likes (post_id, user_id) VALUES ($id, 1)");
+            self::$db->exec("INSERT INTO saved_posts (post_id, user_id) VALUES ($id, 1)");
+            $this->addComment($id, 1, 'x');
+        }
+        for ($i = 1; $i <= 24; $i++) {
+            $this->addComment($id, 2, "Comment number $i.");
+        }
+        $this->login('ann');
+        foreach (['saved?' => [12, 9], 'history?' => [12, 9], 'history?tab=commented&' => [12, 9]] as $path => $sizes) {
+            foreach ($sizes as $i => $size) {
+                $this->assertSame($size, substr_count($this->get($path . 'page=' . ($i + 1))['body'], '<article'), $path);
+            }
+        }
+        $this->assertSame(1, substr_count($this->get('profile?page=2')['body'], 'data-title='));
+        $first = $this->get("SinglePost?post_id=$id")['body'];
+        $this->assertStringContainsString('Comment number 24.', $first);
+        $this->assertStringNotContainsString('Comment number 2.', $first);
+        $this->assertStringContainsString("cpage=2&amp;post_id=$id#comments", $first);
+        $this->assertStringContainsString('Comment number 2.', $this->get("SinglePost?post_id=$id&cpage=2")['body']);
+    }
+
+    public function testAuthorPage(): void
+    {
+        $id = $this->addPost('By Ann');
+        $this->addPost('By Bob', user: 2);
+        $page = $this->get('Author?id=1')['body'];
+        $this->assertStringNotContainsString('ann@example.com', $page);
+        $this->assertSame(['By Ann'], $this->titles('Author?id=1'));
+        $this->assertSame(404, $this->get('Author?id=999')['status']);
+
+        $this->login('bob');
+        $this->assertSame(ROOT . 'Author?id=1', $this->post("news?action=like&post_id=$id&author=1", ['csrf_token' => $this->token('Author?id=1')])['location']);
+    }
+
+    public function testTrendingCountsOnlyTheLastWeek(): void
+    {
+        $old = $this->addPost('Old favourite');
+        $new = $this->addPost('Fresh favourite');
+        self::$db->exec("INSERT INTO likes (post_id, user_id, created_at) VALUES ($old, 1, NOW() - INTERVAL 8 DAY), ($old, 2, NOW() - INTERVAL 8 DAY), ($new, 1, NOW())");
+        self::$db->exec("INSERT INTO saved_posts (post_id, user_id, created_at) VALUES ($old, 1, NOW() - INTERVAL 8 DAY)");
+        $trending = strstr($this->get('news')['body'], 'Trending this week');
+        $this->assertStringContainsString('Fresh favourite', $trending);
+        $this->assertStringNotContainsString('Old favourite', $trending);
+    }
+
+    public function testPagesDescribeThemselves(): void
+    {
+        $id = $this->addPost('Fish & "chips"', content: "Some **bold** <b>text</b>\n\nmore");
+        $page = $this->get("SinglePost?post_id=$id")['body'];
+        $this->assertStringContainsString('<title>Fish &amp; &quot;chips&quot; — The.Blog</title>', $page);
+        $this->assertStringContainsString('<meta name="description" content="Some bold &lt;b&gt;text&lt;/b&gt; more">', $page);
+        $this->assertStringContainsString('<link rel="canonical" href="' . ROOT . "SinglePost?post_id=$id\">", $page);
+        $this->assertStringContainsString('content="noindex"', $this->get('news?q=x')['body']);
+
+        $feed = simplexml_load_string($this->get('feed.xml')['body']);
+        $this->assertSame('Fish & "chips"', (string) $feed->channel->item->title);
+        $sitemap = simplexml_load_string($this->get('sitemap.xml')['body']);
+        $this->assertCount(4, $sitemap->url);
+        $this->assertStringContainsString('Sitemap: ' . ROOT . 'sitemap.xml', $this->get('robots.txt')['body']);
+    }
+
     // ── Helpers ──
+
+    private function signUp(array $fields): array
+    {
+        return $this->post('SignUp', $fields + ['csrf_token' => $this->token('SignUp'), 'signup' => '1', 'name' => 'Cat', 'email' => 'cat@example.com', 'password' => self::PASSWORD]);
+    }
+
+    private function publish(string $title, array $fields = []): array
+    {
+        return $this->post('news', $fields + ['csrf_token' => $this->token('news'), 'post_blog' => 'publish', 'title' => $title, 'body' => 'Text', 'category_id' => 1]);
+    }
+
+    private function account(string $action, array $fields = []): array
+    {
+        return $this->post('account', $fields + ['csrf_token' => $this->token('settings'), 'action' => $action, 'current_pass' => self::PASSWORD]);
+    }
+
+    private function manage(string $action, int $user): string
+    {
+        return $this->post('users', ['csrf_token' => $this->token('settings'), 'action' => $action, 'user_id' => $user])['location'];
+    }
+
+    private function user(string $name): UserModel
+    {
+        $users = new UserModel();
+        return $users->getAboutInfo($users->findByEmail("$name@example.com")->getId());
+    }
+
+    /** A link from an email, as the path the other helpers take. */
+    private function path(string $link): string
+    {
+        return substr($link, strlen(ROOT));
+    }
 
     private function newBrowser(): \CurlHandle
     {
@@ -351,10 +671,10 @@ class SiteTest extends TestCase
         return $matches[1];
     }
 
-    private function addPost(string $title, string $content = 'Text', int $category = 1): int
+    private function addPost(string $title, string $content = 'Text', int $category = 1, int $user = 1): int
     {
-        self::$db->prepare("INSERT INTO posts (user_id, category_id, title, content, excerpt, image_name) VALUES (1, ?, ?, ?, '', 'default.png')")
-            ->execute([$category, $title, $content]);
+        self::$db->prepare("INSERT INTO posts (user_id, category_id, title, content, excerpt, image_name) VALUES (?, ?, ?, ?, '', 'default.png')")
+            ->execute([$user, $category, $title, $content]);
         return (int) self::$db->lastInsertId();
     }
 

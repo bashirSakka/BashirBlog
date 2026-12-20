@@ -7,8 +7,6 @@
         }
     },
     "require": {
-        "dicebear/core": "^10.3",
-        "dicebear/styles": "^10.2",
         "league/commonmark": "^2.7"
     },
     "require-dev": {

@@ -16,5 +16,8 @@ if (!preg_match('/^\w+_test$/', DB_NAME)) {
 $pdo = new PDO('mysql:host=' . DB_HOST, DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . DB_NAME . '` CHARACTER SET utf8mb4');
 $pdo->exec('USE `' . DB_NAME . '`');
-$pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
+$pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+$pdo->exec('DROP TABLE IF EXISTS saved_posts, likes, comments, posts, category, accounts');
+$pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+$pdo->exec(file_get_contents(__DIR__ . '/../database/schema.sql'));
 unset($pdo);

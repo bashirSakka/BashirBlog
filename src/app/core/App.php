@@ -7,6 +7,9 @@ class App
     private $controller = "Blog\\Controllers\\Home";
     private $method = "index";
 
+    /** Addresses that can't be class names. */
+    private const ALIASES = ['sitemap.xml' => 'Sitemap', 'feed.xml' => 'Feed', 'robots.txt' => 'Robots'];
+
     private function splitURL()
     {
         $URL = $_GET["url"] ?? "home";
@@ -16,7 +19,7 @@ class App
     public function loadController()
     {
         $URL = $this->splitURL();
-        $class = "Blog\\Controllers\\" . ucfirst($URL[0]);
+        $class = "Blog\\Controllers\\" . (self::ALIASES[$URL[0]] ?? ucfirst($URL[0]));
         $this->controller = class_exists($class) ? $class : "Blog\\Controllers\\_404";
 
         $controller = new $this->controller;

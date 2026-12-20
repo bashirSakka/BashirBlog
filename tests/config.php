@@ -6,4 +6,5 @@ return [
     'DB_USER' => getenv('BLOG_TEST_DB_USER') ?: 'root',
     'DB_PASS' => getenv('BLOG_TEST_DB_PASS') ?: '',
     'ROOT' => 'http://127.0.0.1:' . (getenv('BLOG_TEST_PORT') ?: '8765') . '/',
+    'VERIFY_EMAIL' => true,
 ];
