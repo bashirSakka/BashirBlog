@@ -196,6 +196,8 @@ top:0; */
 
 /* Like / Comment action buttons */
 .post-card .action-btn {
+    cursor: pointer;
+    font-family: inherit;
     display: inline-flex;
     align-items: center;
     gap: 6px;

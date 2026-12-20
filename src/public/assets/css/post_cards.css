@@ -115,3 +115,4 @@
 }
 
 .pc-delete-btn:hover { background: #ffd5d5; }
+button.pc-delete-btn { border: none; cursor: pointer; font-family: var(--font-body); }

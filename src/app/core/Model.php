@@ -11,32 +11,49 @@ class Model
 
     public function where($data, $data_not = [])
     {
-        $keys = array_keys($data);
-        $keys_not = array_keys($data_not);
-        $query = "SELECT * FROM " . $this->table . " WHERE ";
-        foreach ($keys as $key) {
-            $query .= $key . " = :" . $key . " AND ";
+        $conditions = [];
+        $params = [];
+        // Distinct prefixes so the same column can appear in both $data and $data_not.
+        foreach ($data as $key => $value) {
+            $conditions[] = "`$key` = :w_$key";
+            $params["w_$key"] = $value;
         }
-        foreach ($keys_not as $key) {
-            $query .= $key . " != :" . $key . " AND ";
+        foreach ($data_not as $key => $value) {
+            $conditions[] = "`$key` != :n_$key";
+            $params["n_$key"] = $value;
         }
-        $query = trim($query, " AND ");
-        $query .= " LIMIT " . $this->limit . " OFFSET " . $this->offset;
-        return $this->get_row($query, $data);
+        $query = "SELECT * FROM " . $this->table;
+        if ($conditions) {
+            $query .= " WHERE " . implode(' AND ', $conditions);
+        }
+        $query .= " LIMIT " . (int) $this->limit . " OFFSET " . (int) $this->offset;
+        return $this->get_row($query, $params);
     }
     public function first($data)
     {
-
+        $rows = $this->where($data);
+        return $rows ? $rows[0] : false;
     }
     public function insert($data)
     {
-
-
-
+        $cols = array_keys($data);
+        $query = "INSERT INTO " . $this->table
+            . " (`" . implode('`, `', $cols) . "`) VALUES (:" . implode(', :', $cols) . ")";
+        return $this->get_row($query, $data);
     }
     public function update($id, $data)
     {
-
+        $sets = [];
+        $params = ['id' => $id];
+        foreach ($data as $key => $value) {
+            $sets[] = "`$key` = :s_$key";
+            $params["s_$key"] = $value;
+        }
+        if (!$sets) {
+            return false;
+        }
+        $query = "UPDATE " . $this->table . " SET " . implode(', ', $sets) . " WHERE id = :id";
+        return $this->get_row($query, $params);
     }
     public function deleteById($id, $chosen_table)
     {

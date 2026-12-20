@@ -27,7 +27,7 @@
                     <div class="w-50">
                         <form method="GET" action="<?= ROOT ?>news">
                             <div class="search-bar d-flex align-items-center gap-2 px-3 py-2 rounded-3 border">
-                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <i class="ti ti-search"></i>
                                 <input class="w-100 border-0 bg-transparent no-outline" type="text" name="q"
                                     placeholder="Search stories, topics, authors…"
                                     value="<?= htmlspecialchars($searchQuery) ?>">
@@ -126,7 +126,16 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <?php if (!empty($postError)): ?>
+                            <div class="alert alert-danger" role="alert"><?= htmlspecialchars($postError) ?></div>
+                            <script>
+                                window.addEventListener('load', function () {
+                                    bootstrap.Modal.getOrCreateInstance(document.getElementById('writePostModal')).show();
+                                });
+                            </script>
+                    <?php endif; ?>
                     <form class="row g-3" enctype="multipart/form-data" method="post" action="">
+                        <?= \Blog\Core\Csrf::field() ?>
                         <div class="col-12">
                             <input type="text" name="title" class="form-control" placeholder="Post Title" required>
                         </div>

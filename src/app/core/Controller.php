@@ -10,6 +10,35 @@ class Controller
         }
     }
 
+    protected function isAdmin(): bool
+    {
+        return ($_SESSION['status'] ?? null) === 'admin';
+    }
+
+    protected function adminGuard(): void
+    {
+        $this->authGuard();
+        if (!$this->isAdmin()) {
+            header('Location: ' . ROOT . 'news');
+            exit;
+        }
+    }
+
+    protected function csrfToken(): string
+    {
+        return Csrf::token();
+    }
+
+    protected function verifyCsrf(?string $token): bool
+    {
+        return Csrf::verify($token);
+    }
+
+    protected function requirePostCsrf(): void
+    {
+        Csrf::requirePost();
+    }
+
     protected function view($name, $data = [])
     {
         extract($data);

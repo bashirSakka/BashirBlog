@@ -40,6 +40,7 @@
                 <p class="lead">Sign in to continue to your dashboard. Fast, secure, and beautiful.</p>
 
                 <form id="loginForm" class="form" action="#" method="post" novalidate>
+                    <?= \Blog\Core\Csrf::field() ?>
                     <label class="label" for="email">Email address</label>
                     <input id="email" name="user" type="text" inputmode="text" autocomplete="text" required
                         placeholder="joe" class="input">

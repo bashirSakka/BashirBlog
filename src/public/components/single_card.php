@@ -10,11 +10,13 @@
         <span class="post-read-time ms-auto"><?= $readTime ?? '5' ?> min read</span>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <a href="singlePost?action=like&post_id=<?= $post_id ?>" class="action-btn<?= $liked ? ' liked' : '' ?>"
-            id="like_post">
-            <i class="<?= $liked ? 'ti ti-thumb-up-filled fs-6' : 'ti ti-thumb-up fs-6' ?>"></i>
-            <span><?= $likes ?></span>
-        </a>
+        <form method="POST" action="singlePost?action=like&post_id=<?= $post_id ?>" class="m-0">
+            <?= \Blog\Core\Csrf::field() ?>
+            <button type="submit" class="action-btn<?= $liked ? ' liked' : '' ?>" id="like_post">
+                <i class="<?= $liked ? 'ti ti-thumb-up-filled fs-6' : 'ti ti-thumb-up fs-6' ?>"></i>
+                <span><?= $likes ?></span>
+            </button>
+        </form>
         <a href="#comments" class="action-btn" id="comment_post">
             <i class="ti ti-message fs-6"></i>
             <span><?= $commentCount ?></span>
@@ -27,7 +29,7 @@
     <div class="d-flex align-items-center gap-3 mb-4">
         <div class="post-author-avatar d-flex align-items-center justify-content-center fw-semibold"
             style="font-size:.85rem;color:var(--blue-deep);background:var(--blue-glow);">
-            <img src="<?= $authorAvatar ?>" />
+            <img src="<?= htmlspecialchars($authorAvatar) ?>" alt="" />
         </div>
         <div>
 
@@ -41,7 +43,7 @@
 
     <!-- Content -->
     <div class="post-content" id="title_post">
-        <?= $content ?>
+        <?= nl2br(htmlspecialchars($content)) ?>
     </div>
 
     <hr class="post-divider my-4">

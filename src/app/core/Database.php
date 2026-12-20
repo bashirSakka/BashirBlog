@@ -3,28 +3,28 @@ namespace Blog\Core;
 use PDO;
 trait Database
 {
+    /** One connection per request, shared by every model. */
+    private static ?PDO $connection = null;
 
-
-    private function connect()
+    protected function connect(): PDO
     {
-        $string = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME;
-        $con = new PDO($string, DB_USER, DB_PASS);
-        return $con;
+        if (self::$connection === null) {
+            $string = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME;
+            self::$connection = new PDO($string, DB_USER, DB_PASS, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            ]);
+        }
+        return self::$connection;
     }
     public function get_row($sql, $data = [])
     {
-        $con = $this->connect();
-        $stmt = $con->prepare($sql);
-        $check = $stmt->execute($data);
-        if ($check) {
-            $result = $stmt->fetchAll(PDO::FETCH_CLASS | PDO::FETCH_PROPS_LATE, static::class);
-            if (is_array($result) && count($result) > 0) {
-                return $result;
-            } else {
-                return false;
-            }
-        } else {
+        $stmt = $this->connect()->prepare($sql);
+        $stmt->execute($data);
+        // Writes (INSERT/UPDATE/DELETE) have no result set; fetching would throw.
+        if ($stmt->columnCount() === 0) {
             return false;
         }
+        $result = $stmt->fetchAll(PDO::FETCH_CLASS | PDO::FETCH_PROPS_LATE, static::class);
+        return count($result) > 0 ? $result : false;
     }
 }

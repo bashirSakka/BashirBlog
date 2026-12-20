@@ -33,6 +33,21 @@
                     'profile_updated' => 'Profile updated successfully.',
                     'avatar_updated' => 'Avatar updated successfully.',
                 ];
+                $errors = [
+                    'avatar_invalid' => 'Invalid image. Please upload a JPG, PNG, GIF or WebP file under 2 MB.',
+                    'category_invalid' => 'Please enter a category name.',
+                    'category_exists' => 'That category already exists.',
+                    'admin_invalid' => 'Admin not created. Enter a name, a valid email and a password of at least 8 characters.',
+                    'admin_exists' => 'Admin not created. That name or email is already taken.',
+                    'password_wrong' => 'Nothing was saved. Your current password is incorrect.',
+                    'password_short' => 'Nothing was saved. The new password must be at least 8 characters.',
+                ];
+                if ($message && isset($errors[$message])): ?>
+                        <div class="alert alert-danger alert-dismissible fade show py-2 mb-4" role="alert">
+                            <?= $errors[$message] ?>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                <?php endif;
                 if ($message && isset($messages[$message])): ?>
                         <div class="alert alert-success alert-dismissible fade show py-2 mb-4" role="alert">
                             <?= $messages[$message] ?>
@@ -66,6 +81,7 @@
                                 <!-- Option 1: DiceBear variants -->
                                 <p class="small fw-semibold mb-2">Choose a generated avatar</p>
                                 <form method="POST" action="<?= ROOT ?>settings">
+                                    <?= \Blog\Core\Csrf::field() ?>
                                     <input type="hidden" name="action" value="update_avatar_style">
                                     <input type="hidden" name="avatar_style" id="selectedStyle"
                                         value="<?= htmlspecialchars($user->getAvatarStyle() ?? 'v1') ?>">
@@ -92,6 +108,7 @@
                                 <p class="small fw-semibold mb-2">Or upload your own photo</p>
                                 <form method="POST" action="<?= ROOT ?>settings" enctype="multipart/form-data"
                                     class="d-flex gap-2 align-items-end">
+                                    <?= \Blog\Core\Csrf::field() ?>
                                     <input type="hidden" name="action" value="update_avatar">
                                     <div class="flex-grow-1">
                                         <input type="file" name="avatar" class="form-control form-control-sm"
@@ -117,6 +134,7 @@
                             data-bs-parent="#settingsAccordion">
                             <div class="accordion-body pt-2">
                                 <form method="POST" action="<?= ROOT ?>settings">
+                                    <?= \Blog\Core\Csrf::field() ?>
                                     <input type="hidden" name="action" value="update_profile">
                                     <div class="row g-3">
                                         <div class="col-12 col-md-6">
@@ -129,7 +147,14 @@
                                                     class="text-muted fw-normal">(leave blank to keep
                                                     current)</span></label>
                                             <input type="password" name="pass" class="form-control form-control-sm"
-                                                placeholder="••••••••">
+                                                placeholder="••••••••" minlength="8" autocomplete="new-password">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label small fw-semibold">Current Password <span
+                                                    class="text-muted fw-normal">(only needed to change
+                                                    it)</span></label>
+                                            <input type="password" name="current_pass" class="form-control form-control-sm"
+                                                autocomplete="current-password">
                                         </div>
                                         <div class="col-12">
                                             <label class="form-label small fw-semibold">Bio</label>
@@ -163,6 +188,7 @@
                                     data-bs-parent="#settingsAccordion">
                                     <div class="accordion-body pt-2">
                                         <form method="POST" action="<?= ROOT ?>settings" class="d-flex gap-2 align-items-end">
+                                            <?= \Blog\Core\Csrf::field() ?>
                                             <input type="hidden" name="action" value="create_category">
                                             <div class="flex-grow-1">
                                                 <label class="form-label small fw-semibold">Category Name</label>
@@ -187,6 +213,7 @@
                                 <div id="adminSection" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
                                     <div class="accordion-body pt-2">
                                         <form method="POST" action="<?= ROOT ?>settings">
+                                            <?= \Blog\Core\Csrf::field() ?>
                                             <input type="hidden" name="action" value="create_admin">
                                             <div class="row g-3">
                                                 <div class="col-12 col-md-4">
@@ -202,7 +229,7 @@
                                                 <div class="col-12 col-md-4">
                                                     <label class="form-label small fw-semibold">Password</label>
                                                     <input type="password" name="password" class="form-control form-control-sm"
-                                                        required>
+                                                        minlength="8" autocomplete="new-password" required>
                                                 </div>
                                             </div>
                                             <button type="submit" class="btn btn-primary btn-sm mt-3">Create Admin</button>

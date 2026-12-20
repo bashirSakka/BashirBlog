@@ -14,14 +14,17 @@ class Settings extends Controller
         $isAdmin = isset($_SESSION['status']) && $_SESSION['status'] === 'admin';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->requirePostCsrf();
             $action = $_POST['action'] ?? '';
 
             if ($action === 'create_category' && $isAdmin) {
                 $name = strip_tags(trim($_POST['category_name'] ?? ''));
-                if ($name) {
-                    (new CategoryModel())->createCategory($name);
+                if (!$name) {
+                    $msg = 'category_invalid';
+                } else {
+                    $msg = (new CategoryModel())->createCategory($name) ? 'category_created' : 'category_exists';
                 }
-                header("Location: " . ROOT . "settings?msg=category_created");
+                header("Location: " . ROOT . "settings?msg=" . $msg);
                 exit;
             }
 
@@ -29,10 +32,14 @@ class Settings extends Controller
                 $name = strip_tags(trim($_POST['name'] ?? ''));
                 $email = filter_var(trim($_POST['email'] ?? ''), FILTER_SANITIZE_EMAIL);
                 $pass = $_POST['password'] ?? '';
-                if ($name && filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($pass) >= 6) {
-                    $userModel->createAccount($name, $email, $pass, 'admin');
+                if (!$name || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < UserModel::MIN_PASSWORD) {
+                    $msg = 'admin_invalid';
+                } elseif ($userModel->findByEmail($email) || !$userModel->createAccount($name, $email, $pass, 'admin')) {
+                    $msg = 'admin_exists';
+                } else {
+                    $msg = 'admin_created';
                 }
-                header("Location: " . ROOT . "settings?msg=admin_created");
+                header("Location: " . ROOT . "settings?msg=" . $msg);
                 exit;
             }
 
@@ -46,21 +53,45 @@ class Settings extends Controller
             }
 
             if ($action === 'update_avatar') {
+                $msg = 'avatar_updated';
                 if (!empty($_FILES['avatar']['name'])) {
-                    $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+                    $file = $_FILES['avatar'];
+                    $extensions = [
+                        'image/jpeg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/gif' => 'gif',
+                        'image/webp' => 'webp',
+                    ];
                     $maxSize = 2 * 1024 * 1024;
-                    if (in_array($_FILES['avatar']['type'], $allowed) && $_FILES['avatar']['size'] <= $maxSize) {
+                    // Detect the real type from file contents; never trust the client-sent MIME or extension.
+                    $mime = $file['error'] === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])
+                        ? (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name'])
+                        : null;
+                    if (
+                        $mime === null || !isset($extensions[$mime]) || $file['size'] > $maxSize
+                        || @getimagesize($file['tmp_name']) === false
+                    ) {
+                        $msg = 'avatar_invalid';
+                    } else {
                         $dir = FILELOAD . 'avatars/';
                         if (!is_dir($dir)) {
-                            mkdir($dir, 0777, true);
+                            mkdir($dir, 0755, true);
                         }
-                        $ext = pathinfo($_FILES['avatar']['name'], PATHINFO_EXTENSION);
-                        $fileName = 'avatar_' . (int) $_SESSION['id'] . '.' . $ext;
-                        move_uploaded_file($_FILES['avatar']['tmp_name'], $dir . $fileName);
-                        $userModel->updateAvatar((int) $_SESSION['id'], $fileName);
+                        $fileName = 'avatar_' . (int) $_SESSION['id'] . '.' . $extensions[$mime];
+                        if (move_uploaded_file($file['tmp_name'], $dir . $fileName)) {
+                            // Remove a previous avatar saved under a different extension.
+                            foreach (glob($dir . 'avatar_' . (int) $_SESSION['id'] . '.*') as $old) {
+                                if (basename($old) !== $fileName) {
+                                    @unlink($old);
+                                }
+                            }
+                            $userModel->updateAvatar((int) $_SESSION['id'], $fileName);
+                        } else {
+                            $msg = 'avatar_invalid';
+                        }
                     }
                 }
-                header("Location: " . ROOT . "settings?msg=avatar_updated");
+                header("Location: " . ROOT . "settings?msg=" . $msg);
                 exit;
             }
 
@@ -69,7 +100,19 @@ class Settings extends Controller
                 $bio = strip_tags(trim($_POST['bio'] ?? ''));
                 $profession = strip_tags(trim($_POST['profession'] ?? ''));
                 $newPass = $_POST['pass'] ?? '';
-                $pass = $newPass ? password_hash($newPass, PASSWORD_DEFAULT) : $user->getPass();
+                if ($newPass !== '') {
+                    $passError = null;
+                    if (!password_verify($_POST['current_pass'] ?? '', $user->getPass())) {
+                        $passError = 'password_wrong';
+                    } elseif (strlen($newPass) < UserModel::MIN_PASSWORD) {
+                        $passError = 'password_short';
+                    }
+                    if ($passError) {
+                        header("Location: " . ROOT . "settings?msg=" . $passError);
+                        exit;
+                    }
+                }
+                $pass = $newPass !== '' ? password_hash($newPass, PASSWORD_DEFAULT) : $user->getPass();
                 $userModel->updateInfo(
                     (int) $_SESSION['id'],
                     $name ?: $user->getName(),

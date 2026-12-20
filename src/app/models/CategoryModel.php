@@ -12,12 +12,21 @@ class CategoryModel extends Model
 
     public function getAllCategories()
     {
-        return $this->get_row("SELECT * FROM " . $this->table);
+        return $this->get_row("SELECT * FROM " . $this->table) ?: [];
     }
-    public function createCategory($name)
+    /** Returns false when the category already exists. */
+    public function createCategory($name): bool
     {
         $sql = "INSERT INTO " . $this->table . " (name) VALUES (:name)";
-        $this->get_row($sql, ['name' => $name]);
+        try {
+            $this->get_row($sql, ['name' => $name]);
+        } catch (\PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1062) { // duplicate key
+                return false;
+            }
+            throw $e;
+        }
+        return true;
     }
     public function deleteCategory($id)
     {

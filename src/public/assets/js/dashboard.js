@@ -10,77 +10,59 @@ btns.forEach((btn) => {
     btn.classList.add("active");
     const target = document.getElementById(btn.dataset.target);
     if (target) target.classList.add("show");
-    pageTitle.textContent = btn.textContent.trim();
+    if (pageTitle) pageTitle.textContent = btn.textContent.trim();
   });
 });
 
+// ── Cover image: click or drag & drop, with preview ──
 const input = document.getElementById("imageInput");
 const preview = document.getElementById("container");
-
-function loadFile() {
-  preview.innerHTML += `<img src="${this.result}" style="max-width: 100%; max-height: 100%; "> `;
-}
-
-function addSingleFile() {
-  preview.innerHTML = "";
-  let reader = new FileReader();
-  reader.addEventListener("load", loadFile);
-  reader.readAsDataURL(this.files[0]);
-  console.log(this.files[0]);
-}
-
-if (input) {
-  document.addEventListener("DOMContentLoaded", () => {
-    input.addEventListener("change", addSingleFile);
-  });
-}
-
 const dropZone = document.getElementById("dropZone");
-if (dropZone) {
-  dropZone.addEventListener("click", () => input.click());
-  // Prevent default drag behavior
+
+if (input && preview && dropZone) {
+  const placeholder = preview.innerHTML;
+
+  const showPreview = () => {
+    const file = input.files[0];
+    if (!file || !file.type.startsWith("image/")) {
+      preview.innerHTML = placeholder;
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = document.createElement("img");
+      img.src = reader.result;
+      img.alt = "Cover preview";
+      img.style.maxWidth = "100%";
+      preview.replaceChildren(img);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  input.addEventListener("change", showPreview);
+  input.form.addEventListener("reset", () => {
+    preview.innerHTML = placeholder;
+  });
+  dropZone.addEventListener("click", (e) => {
+    if (e.target !== input) input.click();
+  });
+
   ["dragenter", "dragover", "dragleave", "drop"].forEach((event) => {
-    dropZone.addEventListener(event, (e) => e.preventDefault());
-  });
-
-  // Highlight on drag
-  ["dragenter", "dragover"].forEach((event) => {
-    dropZone.addEventListener(event, () => {
-      dropZone.style.borderColor = "var(--blue-mid)";
-      dropZone.style.background = "var(--blue-glow)";
+    dropZone.addEventListener(event, (e) => {
+      e.preventDefault();
+      const over = event === "dragenter" || event === "dragover";
+      dropZone.style.borderColor = over ? "var(--blue-mid)" : "var(--rule)";
+      dropZone.style.background = over ? "var(--blue-glow)" : "var(--blue-light)";
     });
   });
 
-  // Remove highlight
-  ["dragleave", "drop"].forEach((event) => {
-    dropZone.addEventListener(event, () => {
-      dropZone.style.borderColor = "var(--rule)";
-      dropZone.style.background = "var(--blue-light)";
-    });
-  });
-
-  // Handle drop
   dropZone.addEventListener("drop", (e) => {
     const file = e.dataTransfer.files[0];
-    handleFile(file);
+    if (!file || !file.type.startsWith("image/")) return;
+    // Put the dropped file in the real input so it is submitted with the form.
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    showPreview();
   });
-}
-// Click = open file picker
-
-// Handle manual selection
-if (input) {
-  input.addEventListener("change", () => {
-    handleFile(input.files[0]);
-  });
-}
-// Shared logic
-function handleFile(file) {
-  if (!file || !file.type.startsWith("image/")) return;
-
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    preview.src = e.target.result;
-    preview.style.display = "block";
-  };
-  reader.readAsDataURL(file);
 }

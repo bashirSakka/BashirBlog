@@ -17,6 +17,7 @@ class UserModel extends Model
     private $avatar;
     private $avatar_style;
     protected $table = 'accounts';
+    public const MIN_PASSWORD = 8;
 
 
     function updateInfo($id, $name, $pass, $bio, $profession)
@@ -37,23 +38,35 @@ WHERE id = :id";
         ];
         return $this->get_row($sql, $data);
     }
-    public function createAccount(string $name, string $email, string $pass, string $status = 'user', string $dob = '', string $profession = '', string $bio = '', string $gender = 'male'): void
+    /** Returns false when the name or email is already taken. */
+    public function createAccount(string $name, string $email, string $pass, string $status = 'user', string $dob = '', string $profession = '', string $bio = '', string $gender = 'male'): bool
     {
         $variants = \Blog\Core\AvatarHelper::VARIANTS;
         $defaultStyle = $variants[array_rand($variants)];
 
-        $sql = "INSERT INTO accounts (name, email, pass, status, dob, profession, bio, gender, avatar_style) VALUES (:name, :email, :pass, :status, :dob, :profession, :bio, :gender, :avatar_style)";
-        $this->get_row($sql, [
+        $data = [
             'name' => $name,
             'email' => $email,
             'pass' => password_hash($pass, PASSWORD_DEFAULT),
             'status' => $status,
-            'dob' => $dob,
             'profession' => $profession,
             'bio' => $bio,
             'gender' => $gender,
             'avatar_style' => $defaultStyle,
-        ]);
+        ];
+        // MySQL rejects an empty date, so leave the column at its default when none was given.
+        if ($dob !== '') {
+            $data['dob'] = $dob;
+        }
+        try {
+            $this->insert($data);
+        } catch (\PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1062) { // duplicate key
+                return false;
+            }
+            throw $e;
+        }
+        return true;
     }
 
     public function findByEmail(string $email): mixed

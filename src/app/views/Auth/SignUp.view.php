@@ -12,6 +12,7 @@
 <div class="form-container">
     <h2>Registration Form</h2>
     <form action="#" method="post">
+        <?= \Blog\Core\Csrf::field() ?>
         <div class="form-group">
             <label for="fullname">Full Name</label>
             <input type="text" id="fullname" name="name" placeholder="Enter your name" required>
@@ -24,7 +25,7 @@
 
         <div class="form-group">
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" placeholder="Enter password" required>
+            <input type="password" id="password" name="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required>
         </div>
 
         <div class="form-group">

@@ -19,12 +19,35 @@ class App
         $class = "Blog\\Controllers\\" . ucfirst($URL[0]);
         $this->controller = class_exists($class) ? $class : "Blog\\Controllers\\_404";
 
-        if (isset($URL[1]) && !empty($URL[1])) {
+        $controller = new $this->controller;
+
+        if (isset($URL[1]) && $URL[1] !== '') {
             $this->method = $URL[1];
         }
 
-        $controller = new $this->controller;
+        if (!$this->isRoutable($controller, $this->method)) {
+            http_response_code(404);
+            $controller = new \Blog\Controllers\_404;
+            $this->method = "index";
+        }
+
         call_user_func([$controller, $this->method]);
+    }
+
+    /**
+     * Only whitelisted public methods are reachable by URL: "index" by default,
+     * plus any a controller lists in a public $routable array.
+     */
+    private function isRoutable(object $controller, string $method): bool
+    {
+        $allowed = ['index'];
+        if (property_exists($controller, 'routable') && is_array($controller->routable)) {
+            $allowed = array_merge($allowed, $controller->routable);
+        }
+
+        return in_array($method, $allowed, true)
+            && method_exists($controller, $method)
+            && is_callable([$controller, $method]);
     }
 
 }

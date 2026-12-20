@@ -1,10 +1,14 @@
 <!-- COMPONENT: Upload Post Form -->
-<section class="container-fluid p-0 py-5 fade-up">
+<section id="uploadForm" class="container-fluid p-0 py-5 fade-up">
     <div class="card p-4 shadow"
         style="border-radius: var(--radius-card); box-shadow: var(--shadow-card); background-color: var(--surface);">
         <h3 class="fw-bold mb-4" style="font-family: var(--font-head); color: var(--ink);">Create a New Post</h3>
+        <?php if (!empty($postError)): ?>
+            <div class="alert alert-danger" role="alert"><?= htmlspecialchars($postError) ?></div>
+        <?php endif; ?>
 
         <form class="row g-3" enctype="multipart/form-data" method="post" action="">
+            <?= \Blog\Core\Csrf::field() ?>
             <!-- Title -->
             <div class="col-12">
                 <input type="text" name="title" class="form-control" placeholder="Post Title"
@@ -57,13 +61,7 @@
                     <p class="mb-1" style="color: var(--muted);">
                         Click to upload or drag & drop
                     </p>
-                    <small style="color: var(--muted);">PNG, JPG up to 5MB</small>
-                </div>
-
-                <!-- Preview -->
-                <div class="mt-3 text-center">
-                    <img id="previewImage" src="" alt=""
-                        style="max-width: 100%; border-radius: var(--radius-card); display: none; box-shadow: var(--shadow-card);">
+                    <small style="color: var(--muted);">JPG, PNG, GIF or WebP, up to 2 MB</small>
                 </div>
             </div>
             <!-- Buttons -->

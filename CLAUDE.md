@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Served by XAMPP Apache — no build step, no test suite, no package manager scripts.
 
-- **URL**: `http://localhost:8080/php_projects/Blog_System/`
+- **URL**: `http://localhost/Blog_System/`
 - **Database**: MySQL at `localhost`, dbname `blog`, user `root`, no password
 - **Config**: `src/app/core/config.php` — defines `ROOT`, `FILELOAD`, and DB constants
 - **Schema**: `blog (2).sql` — note this dump is outdated; `category`, `saved_posts`, and the `status` column on `accounts` were added after the dump was taken and must be created manually if setting up fresh
@@ -34,7 +34,7 @@ PSR-4 via Composer (`composer.json`):
 ## Constants
 
 Defined in `src/app/core/config.php`:
-- `ROOT` — full HTTP URL with trailing slash (e.g. `http://localhost:8080/php_projects/Blog_System/`). Use for redirects and asset URLs in HTML.
+- `ROOT` — full HTTP URL with trailing slash (e.g. `http://localhost/Blog_System/`). Use for redirects and asset URLs in HTML.
 - `FILELOAD` — filesystem path to `src/public/` with trailing slash. Use for `include`/`require` of components and for file writes.
 
 ## Database trait — critical behavior

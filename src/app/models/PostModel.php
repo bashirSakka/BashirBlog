@@ -4,36 +4,49 @@ use Blog\Core\Model;
 use DateTime;
 class PostModel extends Model
 {
-    function createPost(string $title, string $body, string $excerpt, int $category_id, int $user_id): void
+    /** Returns a user-facing error message, or null on success. */
+    function createPost(string $title, string $body, string $excerpt, int $category_id, int $user_id): ?string
     {
 
-        $targetDir = FILELOAD . "/Posts/";
+        $targetDir = FILELOAD . "Posts/";
         $max_size = 2 * 1024 * 1024; // 2 MB
 
-
-
         if (!is_dir($targetDir)) {
-            mkdir($targetDir, 0777, true);
+            mkdir($targetDir, 0755, true);
         }
 
         if (!empty($_FILES["img"]["name"])) {
-            if ($_FILES["img"]["size"] > $max_size) {
-                die("File is too large");
+            $file = $_FILES["img"];
+            if ($file["error"] !== UPLOAD_ERR_OK) {
+                return $file["error"] === UPLOAD_ERR_INI_SIZE || $file["error"] === UPLOAD_ERR_FORM_SIZE
+                    ? "The image is too large (max 2 MB)."
+                    : "The image could not be uploaded. Please try again.";
             }
-            $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            if (!in_array($_FILES["img"]["type"], $allowedTypes)) {
-                die("Invalid file type");
+            if (!is_uploaded_file($file["tmp_name"]) || $file["size"] > $max_size) {
+                return "The image is too large (max 2 MB).";
             }
-            $ext = pathinfo($_FILES["img"]["name"], PATHINFO_EXTENSION);
-            $fileName = uniqid('post_', true) . '.' . $ext;
-            move_uploaded_file($_FILES["img"]["tmp_name"], $targetDir . $fileName);
+            // Detect the real type from file contents; never trust the client-sent MIME or extension.
+            $extensions = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/gif' => 'gif',
+                'image/webp' => 'webp',
+            ];
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file["tmp_name"]);
+            if (!isset($extensions[$mime]) || @getimagesize($file["tmp_name"]) === false) {
+                return "Invalid image. Please upload a JPG, PNG, GIF or WebP file.";
+            }
+            $fileName = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+            if (!move_uploaded_file($file["tmp_name"], $targetDir . $fileName)) {
+                return "The image could not be saved. Please try again.";
+            }
         } else {
             $fileName = "default.png";
         }
 
         $sql = "INSERT INTO posts (title, content, excerpt, image_name, category_id, user_id) VALUES (:title, :content, :excerpt, :image_name, :category_id, :user_id)";
 
-        $result = $this->get_row(
+        $this->get_row(
             $sql,
             [
                 ':title' => $title,
@@ -44,7 +57,7 @@ class PostModel extends Model
                 ':user_id' => $user_id,
             ]
         );
-
+        return null;
     }
     function addComment(int $user_id, int $post_id, string $author, string $comment)
     {
@@ -86,14 +99,29 @@ class PostModel extends Model
     function deletePost(int $post_id): void
     {
         $row = $this->get_row("SELECT image_name FROM posts WHERE id = :id", [':id' => $post_id]);
-        if ($row && $row[0]->image_name) {
-            $filePath = __DIR__ . "/../../public/Posts/" . $row[0]->image_name;
-            if (file_exists($filePath)) {
+        $imageName = $row ? $row[0]->image_name : null;
+
+        // Child rows and the post go together or not at all; works with or without FK cascades.
+        $con = $this->connect();
+        $con->beginTransaction();
+        try {
+            foreach (['likes', 'comments', 'saved_posts'] as $child) {
+                $con->prepare("DELETE FROM $child WHERE post_id = :id")->execute([':id' => $post_id]);
+            }
+            $con->prepare("DELETE FROM posts WHERE id = :id")->execute([':id' => $post_id]);
+            $con->commit();
+        } catch (\Throwable $e) {
+            $con->rollBack();
+            throw $e;
+        }
+
+        // Remove the file only after the DB delete succeeded; default.png is shared.
+        if ($imageName && $imageName !== 'default.png') {
+            $filePath = FILELOAD . "Posts/" . basename($imageName);
+            if (is_file($filePath)) {
                 unlink($filePath);
             }
         }
-
-        $this->get_row("DELETE FROM posts WHERE id = :id", [':id' => $post_id]);
     }
 
     function getComments(int $post_id)
@@ -108,63 +136,6 @@ class PostModel extends Model
         return $result ? $result : [];
 
     }
-    function genComments(int $post_id, $author, $user_id)
-    {
-        $comment = array();
-        $current_user = '';
-        $comments = getComments($post_id);
-        $user = getAboutInfo($user_id);
-
-        foreach ($comments as $c) {
-            if ($c->getAuthor() == $author) {
-                $current_user = '
-               <div class="form-group  border-radius-6">
-
-
-            <fieldset>
-
-                <legend>' . $user->getName() . '</legend>
-                <div class="comments">' . $c->getBody() . '</div>
-                
-                </fieldset>
-                <h4 class="created_at_comment">created at:' . $c->getCreatedAt() . ' </h4>
-                <div class="space"></div>
-                 <a href="deleteComment.php?id=' . $c->getId() . '"><button name="delete" class="submit_btn">Delete</button></a>
-               <a href="edit.php?id=' . $c->getId() . '&post_id=' . $c->getPostId() . '">  <button name="edit" class="submit_btn">Edit</button></a>
-        </div>
-        <div class="space"></div>
-        <div class="space"></div>
-        ';
-                array_push($comment, $current_user);
-            }
-        }
-        foreach ($comments as $c) {
-
-            if ($c->getAuthor() == $author) {
-                continue;
-            }
-            $cmt = '
-               <div class="form-group border-radius-6">
-
-
-            <fieldset>
-
-                <legend>' . $c->getAuthor() . '</legend>
-                <div class="comments">' . $c->getBody() . '</div>
-                </fieldset>
-                <h4 class="created_at_comment">created at:' . $c->getCreatedAt() . ' </h4>
-
-
-        </div>
-        <div class="space"></div>
-        <div class="space"></div>
-        ';
-
-            array_push($comment, $cmt);
-        }
-        return $comment;
-    }
-
 
     function updatePost(int $post_id, int $user_id, string $title, string $body, string $excerpt, int $category_id): void
     {
@@ -174,18 +145,36 @@ class PostModel extends Model
         );
     }
 
+    /** Feed query: posts plus category, author, counts and the viewer's like/save flags in one pass. */
+    private const FEED_SQL = "SELECT p.*,
+                cat.name AS category_name,
+                acc.name AS author_name,
+                acc.avatar AS author_avatar,
+                acc.avatar_style AS author_avatar_style,
+                acc.status AS author_status,
+                (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
+                (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
+                EXISTS(SELECT 1 FROM likes l2 WHERE l2.post_id = p.id AND l2.user_id = :viewer_like) AS viewer_liked,
+                EXISTS(SELECT 1 FROM saved_posts s WHERE s.post_id = p.id AND s.user_id = :viewer_save) AS viewer_saved
+            FROM posts p
+            LEFT JOIN category cat ON p.category_id = cat.id
+            LEFT JOIN accounts acc ON p.user_id = acc.id";
+
+    private const NEWEST_FIRST = " ORDER BY p.created_at DESC, p.id DESC";
+
     function getPosts(): array
     {
-        $result = $this->get_row("SELECT * FROM posts");
+        $viewer = (int) ($_SESSION['id'] ?? 0);
+        $result = $this->get_row(self::FEED_SQL . self::NEWEST_FIRST, [':viewer_like' => $viewer, ':viewer_save' => $viewer]);
         return $result ? $result : [];
     }
 
     function searchPosts(string $query): array
     {
-        $q = '%' . $query . '%';
+        $viewer = (int) ($_SESSION['id'] ?? 0);
         $result = $this->get_row(
-            "SELECT * FROM posts WHERE title LIKE :q OR excerpt LIKE :q",
-            [':q' => $q]
+            self::FEED_SQL . " WHERE p.title LIKE :q1 OR p.excerpt LIKE :q2" . self::NEWEST_FIRST,
+            [':viewer_like' => $viewer, ':viewer_save' => $viewer, ':q1' => '%' . $query . '%', ':q2' => '%' . $query . '%']
         );
         return $result ? $result : [];
     }
@@ -205,19 +194,35 @@ class PostModel extends Model
             $src = ROOT . "src/public/Posts/" . $p->getImgName();
             $createdAt = new DateTime($p->getCreatedAt());
             $createdAt = $createdAt->format("Y-m-d");
-            $likes = $this->getLikesCount($post_id);
-            $category = $this->findById($p->getCategory_id(), 'category')[0]->name;
-            $commentCount = $this->getCommentsCount($post_id);
-            $liked = $this->hasLiked($post_id, (int) $_SESSION['id']);
-            $saved = $this->hasSaved($post_id, (int) $_SESSION['id']);
-            $authorRow = $this->findById($p->getUser_id(), 'accounts')[0];
-            $authorName = $authorRow->name ?? 'Unknown';
-            $isAuthorAdmin = isset($authorRow->status) && $authorRow->status === 'admin';
-            $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
+            if (isset($p->like_count)) {
+                // Rows from the feed query already carry everything the card needs.
+                $likes = (int) $p->like_count;
+                $commentCount = (int) $p->comment_count;
+                $liked = (bool) $p->viewer_liked;
+                $saved = (bool) $p->viewer_saved;
+                $category = $p->category_name ?? 'Uncategorized';
+                $authorName = $p->author_name ?? 'Unknown';
+                $isAuthorAdmin = ($p->author_status ?? null) === 'admin';
+                $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($p->author_avatar ?? null, $p->author_avatar_style ?? null);
+            } else {
+                // Plain post rows (saved/history lists): look the details up per post.
+                $likes = $this->getLikesCount($post_id);
+                $category = $this->findRow($p->getCategory_id(), 'category')->name ?? 'Uncategorized';
+                $commentCount = $this->getCommentsCount($post_id);
+                $sessionId = (int) ($_SESSION['id'] ?? 0);
+                $liked = $this->hasLiked($post_id, $sessionId);
+                $saved = $this->hasSaved($post_id, $sessionId);
+                $authorRow = $this->findRow($p->getUser_id(), 'accounts');
+                $authorName = $authorRow->name ?? 'Unknown';
+                $isAuthorAdmin = isset($authorRow->status) && $authorRow->status === 'admin';
+                $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
+            }
             $delete = $admin
-                ? "<a href=\"news?action=delete&post_id={$post_id}\" class=\"pc-delete-btn text-decoration-none text-dark\">
-                   <i class=\"ti ti-trash\" aria-hidden=\"true\"></i>  
-                   Delete</a>"
+                ? "<form method=\"POST\" action=\"news?action=delete&post_id={$post_id}\" class=\"m-0\">"
+                   . \Blog\Core\Csrf::field()
+                   . "<button type=\"submit\" class=\"pc-delete-btn text-dark\">
+                   <i class=\"ti ti-trash\" aria-hidden=\"true\"></i>
+                   Delete</button></form>"
                 : '';
 
             include FILELOAD . "components/post_card.php";
@@ -275,22 +280,32 @@ class PostModel extends Model
     function genPost(int $id): void
     {
         $p = $this->getPost($id);
+        if ($p === null) {
+            return;
+        }
         $post_id = $p->getId();
         $title = $p->getTitle();
         $content = $p->getContent();
         $src = ROOT . "src/public/Posts/" . $p->getImgName();
         $likes = $this->getLikesCount($p->getId());
         $commentCount = $this->getCommentsCount($p->getId());
-        $authorRow = $this->findById($p->getUser_id(), 'accounts')[0];
+        $authorRow = $this->findRow($p->getUser_id(), 'accounts');
         $authorName = $authorRow->name ?? 'Unknown';
         $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
-        $liked = $this->hasLiked($p->getId(), (int) $_SESSION['id']);
-        $category = $this->findById($p->getCategory_id(), 'category')[0]->name;
+        $liked = $this->hasLiked($p->getId(), (int) ($_SESSION['id'] ?? 0));
+        $category = $this->findRow($p->getCategory_id(), 'category')->name ?? 'Uncategorized';
         $date = (new \DateTime($p->getCreatedAt()))->format("M j, Y");
         $wordCount = str_word_count(strip_tags($content));
         $readTime = max(1, (int) ceil($wordCount / 200));
 
         include FILELOAD . "components/single_card.php";
+    }
+
+    /** First row of $table with this id, or null when the row is missing. */
+    private function findRow($id, string $table): ?object
+    {
+        $rows = $this->findById($id, $table);
+        return $rows ? $rows[0] : null;
     }
 
     function getPost(int $id)
@@ -370,9 +385,9 @@ class PostModel extends Model
                     acc.avatar_style AS author_avatar_style,
                     (COUNT(DISTINCT l.user_id) + COUNT(DISTINCT c.id) + COUNT(DISTINCT sp.user_id)) AS trend_score
                 FROM posts p
-                LEFT JOIN likes l ON l.post_id = p.id AND l.created_at >= NOW() - INTERVAL " . (int) $days . " DAY
+                LEFT JOIN likes l ON l.post_id = p.id
                 LEFT JOIN comments c ON c.post_id = p.id AND c.created_at >= NOW() - INTERVAL " . (int) $days . " DAY
-                LEFT JOIN saved_posts sp ON sp.post_id = p.id AND sp.created_at >= NOW() - INTERVAL " . (int) $days . " DAY
+                LEFT JOIN saved_posts sp ON sp.post_id = p.id
                 LEFT JOIN category cat ON p.category_id = cat.id
                 LEFT JOIN accounts acc ON p.user_id = acc.id
                 GROUP BY p.id

@@ -20,10 +20,15 @@
                             <span class="fw-semibold" style="font-size:.9rem;"><?= htmlspecialchars($c->author) ?></span>
                             <span class="text-muted"
                                 style="font-size:.75rem;"><?= (new DateTime($c->getCreatedAt()))->format('M j, Y') ?></span>
-                            <?php if ($c->getUser_id() == $current_user_id): ?>
-                                <a href="SinglePost?action=deleteComment&comment_id=<?= $c->getId() ?>&post_id=<?= $post_id ?>"
-                                    class="ms-auto text-danger text-decoration-none" style="font-size:12px;"><i
-                                        class="ti ti-trash fs-4" aria-hidden="true"></i></a>
+                            <?php if ($c->getUser_id() == $current_user_id || !empty($is_admin)): ?>
+                                <form method="POST" action="SinglePost?action=deleteComment&post_id=<?= $post_id ?>"
+                                    class="ms-auto m-0">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
+                                    <input type="hidden" name="comment_id" value="<?= (int) $c->getId() ?>">
+                                    <button type="submit" class="btn btn-link p-0 text-danger text-decoration-none"
+                                        style="font-size:12px;" aria-label="Delete comment"><i class="ti ti-trash fs-4"
+                                            aria-hidden="true"></i></button>
+                                </form>
                             <?php endif; ?>
                         </div>
                         <p class="mb-0 text-secondary" style="font-size:.92rem;line-height:1.65;">
@@ -38,6 +43,7 @@
 
     <!-- Comment form -->
     <form method="POST" action="SinglePost?action=comment&post_id=<?= $post_id ?>" class="mt-4 p-4  rounded-3 border">
+        <?= \Blog\Core\Csrf::field() ?>
         <h6 class="fw-semibold mb-3">Leave a comment</h6>
         <div class="mb-3">
             <textarea name="body" class="form-control" rows="3" placeholder="Share your thoughts…" required></textarea>

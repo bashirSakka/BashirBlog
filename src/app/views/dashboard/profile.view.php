@@ -127,11 +127,14 @@
                                                         data-category="<?= $p->getCategory_id() ?>" style="font-size:.75rem;">
                                                         <i class="ti ti-pencil"></i>
                                                     </button>
-                                                    <a href="news?action=delete&post_id=<?= $p->getId() ?>"
-                                                        class="btn btn-sm btn-outline-danger py-0 px-2"
-                                                        onclick="return confirm('Delete this post?')" style="font-size:.75rem;">
-                                                        <i class="ti ti-trash"></i>
-                                                    </a>
+                                                    <form method="POST" action="news?action=delete&post_id=<?= $p->getId() ?>"
+                                                        class="m-0" onsubmit="return confirm('Delete this post?')">
+                                                        <?= \Blog\Core\Csrf::field() ?>
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"
+                                                            style="font-size:.75rem;">
+                                                            <i class="ti ti-trash"></i>
+                                                        </button>
+                                                    </form>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -154,6 +157,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" action="<?= ROOT ?>profile">
+                    <?= \Blog\Core\Csrf::field() ?>
                     <input type="hidden" name="action" value="update_post">
                     <input type="hidden" name="post_id" id="editPostId">
                     <div class="modal-body row g-3">

@@ -12,6 +12,7 @@ class Profile extends Controller
         $this->authGuard();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update_post') {
+            $this->requirePostCsrf();
             $post_id  = (int) ($_POST['post_id'] ?? 0);
             $title    = strip_tags(trim($_POST['title'] ?? ''));
             $body     = trim($_POST['body'] ?? '');

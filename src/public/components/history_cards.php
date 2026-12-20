@@ -4,14 +4,14 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link active d-flex align-items-center gap-2" id="liked-tab-btn"
                 data-bs-toggle="pill" data-bs-target="#liked-tab" type="button" role="tab">
-                <i class="fa-solid fa-heart"></i> Liked
+                <i class="ti ti-heart-filled"></i> Liked
                 <span class="badge bg-white text-danger ms-1" style="font-size:.7rem;"><?= count($likedPosts) ?></span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link d-flex align-items-center gap-2" id="commented-tab-btn"
                 data-bs-toggle="pill" data-bs-target="#commented-tab" type="button" role="tab">
-                <i class="fa-regular fa-comment"></i> Commented
+                <i class="ti ti-message"></i> Commented
                 <span class="badge bg-white text-primary ms-1" style="font-size:.7rem;"><?= count($commentedPosts) ?></span>
             </button>
         </li>
@@ -29,7 +29,7 @@
                         <div class="col-12 col-md-6 col-lg-4">
                             <article class="post-card reveal h-100 p-4">
                                 <span class="badge bg-danger mb-2" style="font-size:.7rem;">
-                                    <i class="fa-solid fa-heart me-1"></i> Liked
+                                    <i class="ti ti-heart-filled me-1"></i> Liked
                                 </span>
                                 <h3 class="post-title mt-2 mb-2"><?= htmlspecialchars($post->getTitle()) ?></h3>
                                 <p class="post-excerpt text-secondary mb-3" style="font-size:.83rem">
@@ -59,7 +59,7 @@
                         <div class="col-12 col-md-6 col-lg-4">
                             <article class="post-card reveal h-100 p-4">
                                 <span class="badge bg-primary mb-2" style="font-size:.7rem;">
-                                    <i class="fa-regular fa-comment me-1"></i> Commented
+                                    <i class="ti ti-message me-1"></i> Commented
                                 </span>
                                 <h3 class="post-title mt-2 mb-2"><?= htmlspecialchars($post->getTitle()) ?></h3>
                                 <p class="post-excerpt text-secondary mb-3" style="font-size:.83rem">
