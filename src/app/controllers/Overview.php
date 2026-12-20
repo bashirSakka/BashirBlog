@@ -4,6 +4,7 @@ use Blog\Core\Controller;
 
 use Blog\Models\UserModel;
 use Blog\Models\PostModel;
+use Blog\Models\StatsModel;
 use Blog\Models\CategoryModel;
 
 class Overview extends Controller
@@ -11,17 +12,23 @@ class Overview extends Controller
     public function index()
     {
         $this->adminGuard();
-        $postModel = new PostModel();
-        $posts = $postModel->getPosts();
         $userModel = new UserModel();
         $this->makeSurePost();
         $categoryModel = new CategoryModel();
         $categories = $categoryModel->getAllCategories();
         $user = $userModel->getAboutInfo($_SESSION["id"]);
-        $users = $userModel->getUsers();
+        $stats = new StatsModel();
         $postError = $_SESSION['post_error'] ?? null;
         unset($_SESSION['post_error']);
-        $this->view('dashboard/overview', ['user' => $user, 'posts' => $posts, 'users' => $users, 'categories' => $categories, 'isAdmin' => true, 'postError' => $postError]);
+        $this->view('dashboard/overview', [
+            'user' => $user,
+            'totals' => $stats->totals(),
+            'activity' => $stats->activity(),
+            'latestPosts' => $stats->latestPosts(),
+            'categories' => $categories,
+            'isAdmin' => true,
+            'postError' => $postError,
+        ]);
     }
 
     private function makeSurePost()

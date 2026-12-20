@@ -8,12 +8,14 @@ class SinglePost extends Controller
 {
     public function index()
     {
-        $this->authGuard();
         $postModel = new PostModel();
-        $userModel = new UserModel();
-        $user = $userModel->getAboutInfo((int) $_SESSION['id']);
         $post_id = (int) ($_GET['post_id'] ?? 0);
         $action = $_GET['action'] ?? null;
+        // Anyone can read a post; changing anything needs an account.
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' || in_array($action, ['like', 'editComment', 'deleteComment'], true)) {
+            $this->authGuard();
+        }
+        $userId = (int) ($_SESSION['id'] ?? 0);
 
         if ($action === 'like' && $post_id) {
             $this->requirePostCsrf();
@@ -26,7 +28,18 @@ class SinglePost extends Controller
             $this->requirePostCsrf();
             $body = strip_tags(trim($_POST['body'] ?? ''));
             if ($body) {
+                $user = (new UserModel())->getAboutInfo($userId);
                 $postModel->addComment((int) $_SESSION['id'], $post_id, $user->getName(), $body);
+            }
+            header("Location: " . ROOT . "SinglePost?action=read&post_id=$post_id#comments");
+            exit;
+        }
+        if ($action === 'editComment') {
+            $this->requirePostCsrf();
+            $comment_id = (int) ($_POST['comment_id'] ?? 0);
+            $body = strip_tags(trim($_POST['body'] ?? ''));
+            if ($comment_id && $body) {
+                $postModel->updateComment($comment_id, $userId, $body);
             }
             header("Location: " . ROOT . "SinglePost?action=read&post_id=$post_id#comments");
             exit;
@@ -59,7 +72,7 @@ class SinglePost extends Controller
             'post' => $postModel,
             'post_id' => $post_id,
             'comments' => $comments,
-            'current_user_id' => (int) $_SESSION['id'],
+            'current_user_id' => $userId,
             'is_admin' => ($_SESSION['status'] ?? null) === 'admin',
             'csrf_token' => $this->csrfToken(),
         ]);

@@ -43,7 +43,7 @@
 
     <!-- Content -->
     <div class="post-content" id="title_post">
-        <?= nl2br(htmlspecialchars($content)) ?>
+        <?= $contentHtml ?>
     </div>
 
     <hr class="post-divider my-4">
@@ -55,14 +55,15 @@
 
 
         <!-- Share -->
-        <button class="btn-share">
+        <button type="button" class="btn-share" data-title="<?= htmlspecialchars($title) ?>"
+            data-url="<?= htmlspecialchars(ROOT . 'SinglePost?action=read&post_id=' . $post_id) ?>">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
                 <circle cx="12.5" cy="3.5" r="1.5" stroke="currentColor" stroke-width="1.5" />
                 <circle cx="3.5" cy="8" r="1.5" stroke="currentColor" stroke-width="1.5" />
                 <circle cx="12.5" cy="12.5" r="1.5" stroke="currentColor" stroke-width="1.5" />
                 <path d="M5 7L11 4.2M5 9L11 11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             </svg>
-            Share
+            <span class="btn-share-label" aria-live="polite">Share</span>
         </button>
 
     </div>

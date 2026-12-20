@@ -1,5 +1,6 @@
 <?php
 namespace Blog\Controllers;
+use Blog\Core\Auth;
 use Blog\Core\Controller;
 use Blog\Models\UserModel;
 use Blog\Models\CategoryModel;
@@ -18,13 +19,30 @@ class Settings extends Controller
             $action = $_POST['action'] ?? '';
 
             if ($action === 'create_category' && $isAdmin) {
-                $name = strip_tags(trim($_POST['category_name'] ?? ''));
-                if (!$name) {
+                $name = $this->categoryName();
+                if ($name === null) {
                     $msg = 'category_invalid';
                 } else {
                     $msg = (new CategoryModel())->createCategory($name) ? 'category_created' : 'category_exists';
                 }
                 header("Location: " . ROOT . "settings?msg=" . $msg);
+                exit;
+            }
+
+            if ($action === 'update_category' && $isAdmin) {
+                $name = $this->categoryName();
+                if ($name === null) {
+                    $msg = 'category_invalid';
+                } else {
+                    $msg = (new CategoryModel())->updateCategory((int) ($_POST['category_id'] ?? 0), $name) ? 'category_updated' : 'category_exists';
+                }
+                header("Location: " . ROOT . "settings?msg=" . $msg);
+                exit;
+            }
+
+            if ($action === 'delete_category' && $isAdmin) {
+                $deleted = (new CategoryModel())->deleteCategory((int) ($_POST['category_id'] ?? 0), (int) ($_POST['move_to'] ?? 0));
+                header("Location: " . ROOT . "settings?msg=" . ($deleted ? 'category_deleted' : 'category_in_use'));
                 exit;
             }
 
@@ -120,6 +138,9 @@ class Settings extends Controller
                     $bio,
                     $profession
                 );
+                if ($newPass !== '') {
+                    Auth::refreshRemembered((int) $_SESSION['id']);
+                }
                 header("Location: " . ROOT . "settings?msg=profile_updated");
                 exit;
             }
@@ -128,7 +149,15 @@ class Settings extends Controller
         $this->view('dashboard/settings', [
             'user' => $user,
             'isAdmin' => $isAdmin,
+            'categories' => $isAdmin ? (new CategoryModel())->getCategoriesWithCounts() : [],
             'message' => $_GET['msg'] ?? null,
         ]);
+    }
+
+    /** The submitted category name, or null when it is empty or too long. */
+    private function categoryName(): ?string
+    {
+        $name = strip_tags(trim($_POST['category_name'] ?? ''));
+        return $name !== '' && mb_strlen($name) <= CategoryModel::MAX_NAME ? $name : null;
     }
 }

@@ -4,13 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Beautiful Form Page</title>
+    <title>Create account — The.Blog</title>
     <link rel="stylesheet" href="<?= ROOT ?>src/public/assets/css/sign.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 </head>
 
 <div class="form-container">
-    <h2>Registration Form</h2>
+    <h2>Join The.Blog</h2>
     <form action="#" method="post">
         <?= \Blog\Core\Csrf::field() ?>
         <div class="form-group">
@@ -102,7 +102,7 @@
                 <?= htmlspecialchars($error) ?>
             </div>
         <?php endif; ?>
-        <button type="submit" name="signup">Submit Form</button>
+        <button type="submit" name="signup">Create account</button>
     </form>
     <br>
     <br>

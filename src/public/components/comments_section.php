@@ -20,9 +20,16 @@
                             <span class="fw-semibold" style="font-size:.9rem;"><?= htmlspecialchars($c->author) ?></span>
                             <span class="text-muted"
                                 style="font-size:.75rem;"><?= (new DateTime($c->getCreatedAt()))->format('M j, Y') ?></span>
-                            <?php if ($c->getUser_id() == $current_user_id || !empty($is_admin)): ?>
+                            <?php $isMine = $current_user_id && $c->getUser_id() == $current_user_id; ?>
+                            <?php if ($isMine): ?>
+                                <button type="button" class="btn btn-link p-0 ms-auto text-secondary text-decoration-none"
+                                    data-bs-toggle="collapse" data-bs-target="#editComment<?= (int) $c->getId() ?>"
+                                    aria-expanded="false" aria-controls="editComment<?= (int) $c->getId() ?>"
+                                    aria-label="Edit comment"><i class="ti ti-pencil fs-4" aria-hidden="true"></i></button>
+                            <?php endif; ?>
+                            <?php if ($isMine || !empty($is_admin)): ?>
                                 <form method="POST" action="SinglePost?action=deleteComment&post_id=<?= $post_id ?>"
-                                    class="ms-auto m-0">
+                                    class="<?= $isMine ? '' : 'ms-auto ' ?>m-0">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
                                     <input type="hidden" name="comment_id" value="<?= (int) $c->getId() ?>">
                                     <button type="submit" class="btn btn-link p-0 text-danger text-decoration-none"
@@ -32,8 +39,18 @@
                             <?php endif; ?>
                         </div>
                         <p class="mb-0 text-secondary" style="font-size:.92rem;line-height:1.65;">
-                            <?= htmlspecialchars($c->body) ?>
+                            <?= nl2br(htmlspecialchars($c->body)) ?>
                         </p>
+                        <?php if ($isMine): ?>
+                            <form method="POST" action="SinglePost?action=editComment&post_id=<?= $post_id ?>"
+                                class="collapse mt-3" id="editComment<?= (int) $c->getId() ?>">
+                                <?= \Blog\Core\Csrf::field() ?>
+                                <input type="hidden" name="comment_id" value="<?= (int) $c->getId() ?>">
+                                <textarea name="body" class="form-control mb-2" rows="3" aria-label="Comment text"
+                                    required><?= htmlspecialchars($c->body) ?></textarea>
+                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            </form>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <hr class="my-3 opacity-25">
@@ -41,6 +58,7 @@
         </div>
     <?php endif; ?>
 
+    <?php if ($current_user_id): ?>
     <!-- Comment form -->
     <form method="POST" action="SinglePost?action=comment&post_id=<?= $post_id ?>" class="mt-4 p-4  rounded-3 border">
         <?= \Blog\Core\Csrf::field() ?>
@@ -50,5 +68,8 @@
         </div>
         <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
     </form>
+    <?php else: ?>
+        <p class="mt-4"><a href="<?= ROOT ?>login">Log in</a> or <a href="<?= ROOT ?>signUp">sign up</a> to leave a comment.</p>
+    <?php endif; ?>
 
 </div>

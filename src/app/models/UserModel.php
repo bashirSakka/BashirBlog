@@ -150,6 +150,14 @@ WHERE id = :id";
         return $this->avatar_style ?: null;
     }
 
+    public function updatePassword(int $id, string $pass): void
+    {
+        $this->get_row(
+            "UPDATE accounts SET pass = :pass WHERE id = :id",
+            ['pass' => password_hash($pass, PASSWORD_DEFAULT), 'id' => $id]
+        );
+    }
+
     public function updateAvatar(int $id, string $fileName): void
     {
         $this->get_row(

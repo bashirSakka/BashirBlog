@@ -26,6 +26,9 @@
                 <div class="bg-search my-5 d-flex justify-content-center align-items-center mb-4 p-3 rounded-3 fade-up">
                     <div class="w-50">
                         <form method="GET" action="<?= ROOT ?>news">
+                            <?php if ($categoryId): ?>
+                                <input type="hidden" name="category" value="<?= $categoryId ?>">
+                            <?php endif; ?>
                             <div class="search-bar d-flex align-items-center gap-2 px-3 py-2 rounded-3 border">
                                 <i class="ti ti-search"></i>
                                 <input class="w-100 border-0 bg-transparent no-outline" type="text" name="q"
@@ -35,11 +38,14 @@
                         </form>
                         <div class="filter-scroll-wrap mt-3">
                             <div class="filter-badges" id="filterBadges">
-                                <span class="badge-filter active" data-filter="all">All</span>
+                                <?php $searchOnly = array_filter(['q' => $searchQuery]); ?>
+                                <a class="badge-filter text-decoration-none<?= $categoryId ? '' : ' active' ?>" draggable="false"
+                                    href="news<?= $searchOnly ? '?' . htmlspecialchars(http_build_query($searchOnly)) : '' ?>">All</a>
                                 <?php foreach ($categories as $category): ?>
-                                        <span class="badge-filter" data-filter="<?= htmlspecialchars($category->getName()) ?>">
+                                        <a class="badge-filter text-decoration-none<?= (int) $category->getId() === $categoryId ? ' active' : '' ?>" draggable="false"
+                                            href="news?<?= htmlspecialchars(http_build_query(['category' => $category->getId()] + $searchOnly)) ?>">
                                             <?= htmlspecialchars($category->getName()) ?>
-                                        </span>
+                                        </a>
                                 <?php endforeach; ?>
                             </div>
                         </div>
@@ -49,9 +55,15 @@
                 <!-- Section header -->
                 <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
                     <h5 class="fw-bold mb-0">Trending News</h5>
-                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#writePostModal">
-                        <i class="ti ti-pencil-plus me-1"></i>Write Post
-                    </button>
+                    <?php if ($user): ?>
+                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#writePostModal">
+                            <i class="ti ti-pencil-plus me-1"></i>Write Post
+                        </button>
+                    <?php else: ?>
+                        <a class="btn btn-primary btn-sm" href="<?= ROOT ?>login">
+                            <i class="ti ti-pencil-plus me-1"></i>Log in to write
+                        </a>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Main grid -->
@@ -60,8 +72,19 @@
                     <!-- Posts column -->
                     <div class="col-lg-6">
                         <div class="row g-4">
-                            <?php $postModel->genPosts($isAdmin, $posts); ?>
+                            <?php if (!$posts): ?>
+                                <p class="text-muted">
+                                    <?php if ($searchQuery !== ''): ?>
+                                        No stories, topics or authors match “<?= htmlspecialchars($searchQuery) ?>”.
+                                        <a href="<?= ROOT ?>news">Show all posts</a>
+                                    <?php else: ?>
+                                        No posts found.
+                                    <?php endif; ?>
+                                </p>
+                            <?php endif; ?>
+                            <?php $postModel->genPosts($isAdmin, $posts, $feedQuery); ?>
                         </div>
+                        <?php include FILELOAD . 'components/pagination.php'; ?>
                     </div>
 
                     <!-- Sidebar column — Trending -->
@@ -117,6 +140,7 @@
             </div>
         </div>
     </div>
+    <?php if ($user): ?>
     <!-- Write Post Modal -->
     <div class="modal fade" id="writePostModal" tabindex="-1" aria-labelledby="writePostModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -157,7 +181,7 @@
                                 placeholder="Short excerpt (optional)"></textarea>
                         </div>
                         <div class="col-12">
-                            <textarea name="body" class="form-control" rows="6" placeholder="Full content"
+                            <textarea name="body" class="form-control" rows="6" placeholder="Full content (Markdown supported)" data-markdown
                                 required></textarea>
                         </div>
                         <div class="col-12">
@@ -174,10 +198,12 @@
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+    <script src="<?= ROOT ?>src/public/assets/js/editor.js"></script>
     <script src="<?= ROOT ?>src/public/assets/js/observer.js"></script>
     <script>
     (function() {
@@ -211,27 +237,8 @@
             row.scrollLeft = scrollLeft - dx;
         });
         row.addEventListener('click', e => {
-            if (hasDragged) e.stopPropagation();
+            if (hasDragged) e.preventDefault(); // a drag is not a click on the category
         }, true);
-    })();
-
-    (function() {
-        const badges = document.querySelectorAll('#filterBadges .badge-filter');
-        const cards = document.querySelectorAll('.pc-card');
-
-        badges.forEach(badge => {
-            badge.addEventListener('click', () => {
-                badges.forEach(b => b.classList.remove('active'));
-                badge.classList.add('active');
-
-                const filter = badge.dataset.filter;
-                cards.forEach(card => {
-                    card.style.display =
-                        (filter === 'all' || card.dataset.category === filter) ? '' :
-                        'none';
-                });
-            });
-        });
     })();
     </script>
 </body>

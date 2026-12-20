@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Running the project
 
-Served by XAMPP Apache — no build step, no test suite, no package manager scripts.
+Served by XAMPP Apache — no build step. Run `composer install` first (`--no-dev` on a live host).
+
+**Tests**: `composer test` (PHPUnit, in `tests/`). Needs MySQL running; it creates and wipes its own `blog_test` database, set through the `BLOG_TEST_*` variables in `tests/config.php`.
 
 - **URL**: `http://localhost/Blog_System/`
 - **Database**: MySQL at `localhost`, dbname `blog`, user `root`, no password
@@ -60,8 +62,8 @@ Each model extends `Model` (which uses the `Database` trait) and declares privat
 
 `PostModel` has two rendering methods that `include` card components directly, injecting variables into scope:
 
-- `genPosts(bool $admin, ?array $posts)` — loops posts, sets `$post_id`, `$title`, `$post_content`, `$src`, `$likes`, `$category`, `$commentCount`, `$liked`, `$saved`, `$authorName`, `$isAuthorAdmin`, `$delete`, then `include`s `post_card.php`
-- `genPost(int $id)` — sets `$post_id`, `$title`, `$content`, `$src`, `$likes`, `$commentCount`, `$authorName`, `$liked`, `$category`, `$date`, `$wordCount`, `$readTime`, then `include`s `single_card.php`
+- `genPosts(bool $admin, ?array $posts, array $feedQuery)` — loops posts, sets `$post_id`, `$title`, `$post_content`, `$src`, `$likes`, `$category`, `$commentCount`, `$liked`, `$saved`, `$authorName`, `$isAuthorAdmin`, `$delete`, then `include`s `post_card.php`
+- `genPost(int $id)` — sets `$post_id`, `$title`, `$contentHtml` (Markdown rendered by `PostFormatter`, already safe to print), `$src`, `$likes`, `$commentCount`, `$authorName`, `$liked`, `$category`, `$date`, `$wordCount`, `$readTime`, then `include`s `single_card.php`
 
 Components in `src/public/components/` receive variables purely through the `include` scope of the method that includes them. IDE "undefined variable" warnings on component files are false positives.
 
@@ -77,10 +79,14 @@ View subdirectories:
 
 ## Auth and sessions
 
+`news` and `SinglePost` are readable without an account (`$user` is null there); every write action calls `authGuard()`.
+
 - `$_SESSION['id']` — logged-in user's account ID
 - `$_SESSION['status']` — `"admin"` or absent/other for regular users
 
 Passwords are stored and compared as **plain text** — no hashing exists.
+
+`Blog\Core\Auth` handles sign-in, the 30-day "Remember me" cookie and password-reset links. Cookies and links are signed with the key in `src/app/core/secret.local.php` (created on first use, git-ignored), not stored in the database. Reset emails go out through PHP `mail()` from `MAIL_FROM` in the config.
 
 Admin check pattern used throughout: `$isAdmin = isset($_SESSION['status']) && $_SESSION['status'] === 'admin'`
 

@@ -29,14 +29,17 @@
                 <?php
                 $messages = [
                     'category_created' => 'Category created successfully.',
+                    'category_updated' => 'Category renamed successfully.',
+                    'category_deleted' => 'Category deleted successfully.',
                     'admin_created' => 'Admin account created successfully.',
                     'profile_updated' => 'Profile updated successfully.',
                     'avatar_updated' => 'Avatar updated successfully.',
                 ];
                 $errors = [
                     'avatar_invalid' => 'Invalid image. Please upload a JPG, PNG, GIF or WebP file under 2 MB.',
-                    'category_invalid' => 'Please enter a category name.',
-                    'category_exists' => 'That category already exists.',
+                    'category_invalid' => 'Please enter a category name of up to 100 characters.',
+                    'category_exists' => 'Nothing was saved. That category already exists.',
+                    'category_in_use' => 'Category not deleted. It still has posts, so choose a category to move them to.',
                     'admin_invalid' => 'Admin not created. Enter a name, a valid email and a password of at least 8 characters.',
                     'admin_exists' => 'Admin not created. That name or email is already taken.',
                     'password_wrong' => 'Nothing was saved. Your current password is incorrect.',
@@ -175,28 +178,75 @@
 
                     <?php if ($isAdmin): ?>
 
-                            <!-- Create Category (admin) -->
+                            <!-- Categories (admin) -->
+                            <?php $categoriesOpen = is_string($message) && str_starts_with($message, 'category_'); ?>
                             <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
                                 <h2 class="accordion-header">
-                                    <button class="accordion-button collapsed fw-semibold" type="button"
+                                    <button class="accordion-button <?= $categoriesOpen ? '' : 'collapsed' ?> fw-semibold" type="button"
                                         data-bs-toggle="collapse" data-bs-target="#categorySection">
-                                        <i class="ti ti-tag me-2 fs-5"></i> Create Category
+                                        <i class="ti ti-tag me-2 fs-5"></i> Categories
                                         <span class="badge bg-warning text-dark ms-2" style="font-size:.65rem;">Admin</span>
                                     </button>
                                 </h2>
-                                <div id="categorySection" class="accordion-collapse collapse"
+                                <div id="categorySection" class="accordion-collapse collapse <?= $categoriesOpen ? 'show' : '' ?>"
                                     data-bs-parent="#settingsAccordion">
                                     <div class="accordion-body pt-2">
                                         <form method="POST" action="<?= ROOT ?>settings" class="d-flex gap-2 align-items-end">
                                             <?= \Blog\Core\Csrf::field() ?>
                                             <input type="hidden" name="action" value="create_category">
                                             <div class="flex-grow-1">
-                                                <label class="form-label small fw-semibold">Category Name</label>
-                                                <input type="text" name="category_name" class="form-control form-control-sm"
-                                                    placeholder="e.g. Technology" required>
+                                                <label class="form-label small fw-semibold" for="newCategory">New category</label>
+                                                <input type="text" name="category_name" id="newCategory" class="form-control form-control-sm"
+                                                    placeholder="e.g. Technology" maxlength="100" required>
                                             </div>
                                             <button type="submit" class="btn btn-primary btn-sm">Create</button>
                                         </form>
+
+                                        <?php if ($categories): ?>
+                                            <ul class="list-group list-group-flush mt-3">
+                                                <?php foreach ($categories as $category): ?>
+                                                    <?php
+                                                    $postCount = (int) $category->post_count;
+                                                    $categoryName = htmlspecialchars($category->getName());
+                                                    ?>
+                                                    <li class="list-group-item px-0 d-flex flex-wrap gap-2 align-items-center">
+                                                        <form method="POST" action="<?= ROOT ?>settings" class="d-flex gap-2 flex-grow-1">
+                                                            <?= \Blog\Core\Csrf::field() ?>
+                                                            <input type="hidden" name="action" value="update_category">
+                                                            <input type="hidden" name="category_id" value="<?= $category->getId() ?>">
+                                                            <input type="text" name="category_name" class="form-control form-control-sm"
+                                                                value="<?= $categoryName ?>" aria-label="Name of <?= $categoryName ?>"
+                                                                maxlength="100" required>
+                                                            <button type="submit" class="btn btn-outline-primary btn-sm">Rename</button>
+                                                        </form>
+                                                        <small class="text-muted text-nowrap"><?= $postCount . ($postCount === 1 ? ' post' : ' posts') ?></small>
+                                                        <?php if ($postCount && count($categories) === 1): ?>
+                                                            <small class="text-muted">Add another category before deleting this one.</small>
+                                                        <?php else: ?>
+                                                            <form method="POST" action="<?= ROOT ?>settings" class="d-flex gap-2"
+                                                                data-confirm="Delete the category “<?= $categoryName ?>”?"
+                                                                onsubmit="return confirm(this.dataset.confirm)">
+                                                                <?= \Blog\Core\Csrf::field() ?>
+                                                                <input type="hidden" name="action" value="delete_category">
+                                                                <input type="hidden" name="category_id" value="<?= $category->getId() ?>">
+                                                                <?php if ($postCount): ?>
+                                                                    <select name="move_to" class="form-select form-select-sm"
+                                                                        aria-label="Where to move the posts in <?= $categoryName ?>" required>
+                                                                        <option value="">Move posts to…</option>
+                                                                        <?php foreach ($categories as $target): ?>
+                                                                            <?php if ($target->getId() !== $category->getId()): ?>
+                                                                                <option value="<?= $target->getId() ?>"><?= htmlspecialchars($target->getName()) ?></option>
+                                                                            <?php endif; ?>
+                                                                        <?php endforeach; ?>
+                                                                    </select>
+                                                                <?php endif; ?>
+                                                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                                            </form>
+                                                        <?php endif; ?>
+                                                    </li>
+                                                <?php endforeach; ?>
+                                            </ul>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>

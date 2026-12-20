@@ -4,10 +4,15 @@ use Blog\Core\Model;
 use DateTime;
 class PostModel extends Model
 {
-    /** Returns a user-facing error message, or null on success. */
-    function createPost(string $title, string $body, string $excerpt, int $category_id, int $user_id): ?string
+    /**
+     * Saves the uploaded cover image ($_FILES['img']) under a random name.
+     * Returns [file name, null], [null, user-facing error], or [null, null] when nothing was uploaded.
+     */
+    private function storeUploadedImage(): array
     {
-
+        if (empty($_FILES["img"]["name"])) {
+            return [null, null];
+        }
         $targetDir = FILELOAD . "Posts/";
         $max_size = 2 * 1024 * 1024; // 2 MB
 
@@ -15,34 +20,56 @@ class PostModel extends Model
             mkdir($targetDir, 0755, true);
         }
 
-        if (!empty($_FILES["img"]["name"])) {
-            $file = $_FILES["img"];
-            if ($file["error"] !== UPLOAD_ERR_OK) {
-                return $file["error"] === UPLOAD_ERR_INI_SIZE || $file["error"] === UPLOAD_ERR_FORM_SIZE
-                    ? "The image is too large (max 2 MB)."
-                    : "The image could not be uploaded. Please try again.";
-            }
-            if (!is_uploaded_file($file["tmp_name"]) || $file["size"] > $max_size) {
-                return "The image is too large (max 2 MB).";
-            }
-            // Detect the real type from file contents; never trust the client-sent MIME or extension.
-            $extensions = [
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/gif' => 'gif',
-                'image/webp' => 'webp',
-            ];
-            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file["tmp_name"]);
-            if (!isset($extensions[$mime]) || @getimagesize($file["tmp_name"]) === false) {
-                return "Invalid image. Please upload a JPG, PNG, GIF or WebP file.";
-            }
-            $fileName = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
-            if (!move_uploaded_file($file["tmp_name"], $targetDir . $fileName)) {
-                return "The image could not be saved. Please try again.";
-            }
-        } else {
-            $fileName = "default.png";
+        $file = $_FILES["img"];
+        if ($file["error"] !== UPLOAD_ERR_OK) {
+            return [null, $file["error"] === UPLOAD_ERR_INI_SIZE || $file["error"] === UPLOAD_ERR_FORM_SIZE
+                ? "The image is too large (max 2 MB)."
+                : "The image could not be uploaded. Please try again."];
         }
+        if (!is_uploaded_file($file["tmp_name"]) || $file["size"] > $max_size) {
+            return [null, "The image is too large (max 2 MB)."];
+        }
+        // Detect the real type from file contents; never trust the client-sent MIME or extension.
+        $extensions = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+        ];
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file["tmp_name"]);
+        if (!isset($extensions[$mime]) || @getimagesize($file["tmp_name"]) === false) {
+            return [null, "Invalid image. Please upload a JPG, PNG, GIF or WebP file."];
+        }
+        $fileName = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+        if (!move_uploaded_file($file["tmp_name"], $targetDir . $fileName)) {
+            return [null, "The image could not be saved. Please try again."];
+        }
+        return [$fileName, null];
+    }
+
+    /** Deletes a cover image from disk unless it is the shared default or another post still uses it. */
+    private function removeImageFile(?string $imageName): void
+    {
+        if (!$imageName || $imageName === 'default.png') {
+            return;
+        }
+        if ($this->get_row("SELECT 1 AS found FROM posts WHERE image_name = :name LIMIT 1", [':name' => $imageName])) {
+            return;
+        }
+        $filePath = FILELOAD . "Posts/" . basename($imageName);
+        if (is_file($filePath)) {
+            unlink($filePath);
+        }
+    }
+
+    /** Returns a user-facing error message, or null on success. */
+    function createPost(string $title, string $body, string $excerpt, int $category_id, int $user_id): ?string
+    {
+        [$fileName, $error] = $this->storeUploadedImage();
+        if ($error) {
+            return $error;
+        }
+        $fileName ??= "default.png";
 
         $sql = "INSERT INTO posts (title, content, excerpt, image_name, category_id, user_id) VALUES (:title, :content, :excerpt, :image_name, :category_id, :user_id)";
 
@@ -115,13 +142,8 @@ class PostModel extends Model
             throw $e;
         }
 
-        // Remove the file only after the DB delete succeeded; default.png is shared.
-        if ($imageName && $imageName !== 'default.png') {
-            $filePath = FILELOAD . "Posts/" . basename($imageName);
-            if (is_file($filePath)) {
-                unlink($filePath);
-            }
-        }
+        // Remove the file only after the DB delete succeeded.
+        $this->removeImageFile($imageName);
     }
 
     function getComments(int $post_id)
@@ -137,12 +159,36 @@ class PostModel extends Model
 
     }
 
-    function updatePost(int $post_id, int $user_id, string $title, string $body, string $excerpt, int $category_id): void
+    /** Comments can only be reworded by the person who wrote them. */
+    function updateComment(int $comment_id, int $user_id, string $body): void
     {
         $this->get_row(
-            "UPDATE posts SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id WHERE id = :id AND user_id = :user_id",
-            [':title' => $title, ':content' => $body, ':excerpt' => $excerpt, ':category_id' => $category_id, ':id' => $post_id, ':user_id' => $user_id]
+            "UPDATE comments SET body = :body WHERE id = :id AND user_id = :user_id",
+            [':body' => $body, ':id' => $comment_id, ':user_id' => $user_id]
         );
+    }
+
+    /**
+     * Updates the author's own post, replacing its cover if a new image was uploaded.
+     * A bad image does not block the text changes. Returns a user-facing error message, or null.
+     */
+    function updatePost(int $post_id, int $user_id, string $title, string $body, string $excerpt, int $category_id): ?string
+    {
+        $post = $this->getPost($post_id);
+        if (!$post || (int) $post->getUser_id() !== $user_id) {
+            return "You can only edit your own posts.";
+        }
+        $oldImage = $post->getImgName();
+        [$newImage, $error] = $this->storeUploadedImage();
+
+        $this->get_row(
+            "UPDATE posts SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id, image_name = :image_name WHERE id = :id AND user_id = :user_id",
+            [':title' => $title, ':content' => $body, ':excerpt' => $excerpt, ':category_id' => $category_id, ':image_name' => $newImage ?? $oldImage, ':id' => $post_id, ':user_id' => $user_id]
+        );
+        if ($newImage) {
+            $this->removeImageFile($oldImage);
+        }
+        return $error ? "Your text was saved, but the cover was not changed. " . $error : null;
     }
 
     /** Feed query: posts plus category, author, counts and the viewer's like/save flags in one pass. */
@@ -169,19 +215,45 @@ class PostModel extends Model
         return $result ? $result : [];
     }
 
-    function searchPosts(string $query): array
+    /** One page of the feed, optionally narrowed by a search and/or a category. */
+    function getFeedPage(string $search, int $category_id, int $limit, int $offset): array
     {
         $viewer = (int) ($_SESSION['id'] ?? 0);
+        [$where, $params] = $this->feedFilter($search, $category_id);
         $result = $this->get_row(
-            self::FEED_SQL . " WHERE p.title LIKE :q1 OR p.excerpt LIKE :q2" . self::NEWEST_FIRST,
-            [':viewer_like' => $viewer, ':viewer_save' => $viewer, ':q1' => '%' . $query . '%', ':q2' => '%' . $query . '%']
+            self::FEED_SQL . $where . self::NEWEST_FIRST . " LIMIT $limit OFFSET $offset",
+            [':viewer_like' => $viewer, ':viewer_save' => $viewer] + $params
         );
         return $result ? $result : [];
     }
 
+    function countFeed(string $search, int $category_id): int
+    {
+        [$where, $params] = $this->feedFilter($search, $category_id);
+        return (int) $this->get_row("SELECT COUNT(*) AS num FROM posts p" . $where, $params)[0]->num;
+    }
 
+    private function feedFilter(string $search, int $category_id): array
+    {
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            // Titles, excerpts, category names and author names.
+            $conditions[] = "(p.title LIKE :q1 OR p.excerpt LIKE :q2
+                OR EXISTS(SELECT 1 FROM category sc WHERE sc.id = p.category_id AND sc.name LIKE :q3)
+                OR EXISTS(SELECT 1 FROM accounts sa WHERE sa.id = p.user_id AND sa.name LIKE :q4))";
+            $like = '%' . addcslashes($search, '\\%_') . '%'; // treat % and _ as ordinary characters
+            $params[':q1'] = $params[':q2'] = $params[':q3'] = $params[':q4'] = $like;
+        }
+        if ($category_id) {
+            $conditions[] = "p.category_id = :category";
+            $params[':category'] = $category_id;
+        }
+        return [$conditions ? " WHERE " . implode(" AND ", $conditions) : "", $params];
+    }
 
-    function genPosts(bool $admin = false, ?array $posts = null): void
+    /** $feedQuery is carried through each card's buttons so they return to the same feed page. */
+    function genPosts(bool $admin = false, ?array $posts = null, array $feedQuery = []): void
     {
         if ($posts === null) {
             $posts = $this->getPosts();
@@ -189,6 +261,7 @@ class PostModel extends Model
 
         foreach ($posts as $p) {
             $post_id = $p->getId();
+            $actionUrl = fn(string $action) => 'news?' . htmlspecialchars(http_build_query(['action' => $action, 'post_id' => $post_id] + $feedQuery));
             $title = $p->getTitle();
             $post_content = $p->getExcerpt();
             $src = ROOT . "src/public/Posts/" . $p->getImgName();
@@ -218,7 +291,7 @@ class PostModel extends Model
                 $authorAvatar = \Blog\Core\AvatarHelper::fromRaw($authorRow->avatar ?? null, $authorRow->avatar_style ?? null);
             }
             $delete = $admin
-                ? "<form method=\"POST\" action=\"news?action=delete&post_id={$post_id}\" class=\"m-0\">"
+                ? "<form method=\"POST\" action=\"{$actionUrl('delete')}\" class=\"m-0\">"
                    . \Blog\Core\Csrf::field()
                    . "<button type=\"submit\" class=\"pc-delete-btn text-dark\">
                    <i class=\"ti ti-trash\" aria-hidden=\"true\"></i>
@@ -285,7 +358,7 @@ class PostModel extends Model
         }
         $post_id = $p->getId();
         $title = $p->getTitle();
-        $content = $p->getContent();
+        $contentHtml = \Blog\Core\PostFormatter::toHtml((string) $p->getContent());
         $src = ROOT . "src/public/Posts/" . $p->getImgName();
         $likes = $this->getLikesCount($p->getId());
         $commentCount = $this->getCommentsCount($p->getId());
@@ -295,7 +368,7 @@ class PostModel extends Model
         $liked = $this->hasLiked($p->getId(), (int) ($_SESSION['id'] ?? 0));
         $category = $this->findRow($p->getCategory_id(), 'category')->name ?? 'Uncategorized';
         $date = (new \DateTime($p->getCreatedAt()))->format("M j, Y");
-        $wordCount = str_word_count(strip_tags($content));
+        $wordCount = str_word_count(strip_tags($contentHtml));
         $readTime = max(1, (int) ceil($wordCount / 200));
 
         include FILELOAD . "components/single_card.php";

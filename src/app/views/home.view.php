@@ -33,6 +33,7 @@
             A curated space for long-form thinking, sharp opinions, and stories that stay with you.
         </p>
         <a class="btn btn-gradient rounded-2 px-5 py-2 mt-4 fs-6" href="Login">Start Writing</a>
+        <a class="mt-3 text-secondary" href="news">or start reading</a>
     </section>
 </body>
 

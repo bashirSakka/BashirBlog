@@ -19,9 +19,14 @@ class Profile extends Controller
             $excerpt  = strip_tags(trim($_POST['excerpt'] ?? ''));
             $cat_id   = (int) ($_POST['category_id'] ?? 0);
             if ($post_id && $title && $body && $cat_id) {
-                (new PostModel())->updatePost($post_id, (int) $_SESSION['id'], $title, $body, $excerpt, $cat_id);
+                $error = (new PostModel())->updatePost($post_id, (int) $_SESSION['id'], $title, $body, $excerpt, $cat_id);
+            } else {
+                $error = 'Title, category and content are required.';
             }
-            header('Location: ' . ROOT . 'profile?msg=post_updated');
+            if ($error) {
+                $_SESSION['post_error'] = $error;
+            }
+            header('Location: ' . ROOT . 'profile' . ($error ? '' : '?msg=post_updated'));
             exit;
         }
 
@@ -30,7 +35,10 @@ class Profile extends Controller
         $postModel = new PostModel();
         $myPosts = $postModel->getPostsByUser((int) $_SESSION['id']);
         $categories = (new CategoryModel())->getAllCategories();
+        $postError = $_SESSION['post_error'] ?? null;
+        unset($_SESSION['post_error']);
         $this->view('dashboard/profile', [
+            'postError'  => $postError,
             'user'       => $user,
             'myPosts'    => $myPosts,
             'categories' => $categories,

@@ -6,4 +6,5 @@ return [
     'DB_USER' => 'CHANGE_ME',
     'DB_PASS' => 'CHANGE_ME',
     'ROOT' => 'https://blog.example.com/',
+    'MAIL_FROM' => 'no-reply@example.com', // an address your host lets this site send from
 ];

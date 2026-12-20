@@ -1,3 +1,7 @@
+<?php
+use Blog\Models\StatsModel;
+$share = fn(int $part, int $whole): int => $whole > 0 ? (int) round($part / $whole * 100) : 0;
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -47,8 +51,8 @@
                                     <div>
                                         <p class="text-muted small text-uppercase fw-semibold mb-1"
                                             style="letter-spacing:.8px;font-size:.7rem;">Total Posts</p>
-                                        <h3 class="fw-bold mb-0"><?= count($posts) ?></h3>
-                                        <small class="text-success">+2 this week</small>
+                                        <h3 class="fw-bold mb-0"><?= $totals['posts'] ?></h3>
+                                        <small class="text-success"><?= $totals['recent_posts'] ?> in the last 7 days</small>
                                     </div>
                                     <div class="bg-primary bg-opacity-10 rounded-3 p-3">
                                         <i class="ti ti-photo fs-4 text-primary"></i>
@@ -56,7 +60,7 @@
                                 </div>
                                 <div class="card-footer border-0 bg-transparent pt-0 pb-2 px-3">
                                     <div class="progress" style="height:3px;">
-                                        <div class="progress-bar bg-primary" style="width:60%"></div>
+                                        <div class="progress-bar bg-primary" style="width:<?= $share($totals['recent_posts'], $totals['posts']) ?>%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -67,8 +71,8 @@
                                     <div>
                                         <p class="text-muted small text-uppercase fw-semibold mb-1"
                                             style="letter-spacing:.8px;font-size:.7rem;">Categories</p>
-                                        <h3 class="fw-bold mb-0"><?= count($categories) ?></h3>
-                                        <small class="text-info">5 active</small>
+                                        <h3 class="fw-bold mb-0"><?= $totals['categories'] ?></h3>
+                                        <small class="text-info"><?= $totals['used_categories'] ?> with posts</small>
                                     </div>
                                     <div class="bg-info bg-opacity-10 rounded-3 p-3">
                                         <i class="ti ti-list fs-4 text-info"></i>
@@ -76,7 +80,7 @@
                                 </div>
                                 <div class="card-footer border-0 bg-transparent pt-0 pb-2 px-3">
                                     <div class="progress" style="height:3px;">
-                                        <div class="progress-bar bg-info" style="width:50%"></div>
+                                        <div class="progress-bar bg-info" style="width:<?= $share($totals['used_categories'], $totals['categories']) ?>%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -87,8 +91,8 @@
                                     <div>
                                         <p class="text-muted small text-uppercase fw-semibold mb-1"
                                             style="letter-spacing:.8px;font-size:.7rem;">Users</p>
-                                        <h3 class="fw-bold mb-0"><?= count($users) ?></h3>
-                                        <small class="text-warning">3 new today</small>
+                                        <h3 class="fw-bold mb-0"><?= $totals['users'] ?></h3>
+                                        <small class="text-warning"><?= $totals['posting_users'] ?> have posted</small>
                                     </div>
                                     <div class="bg-warning bg-opacity-10 rounded-3 p-3">
                                         <i class="ti ti-users fs-4 text-warning"></i>
@@ -96,7 +100,7 @@
                                 </div>
                                 <div class="card-footer border-0 bg-transparent pt-0 pb-2 px-3">
                                     <div class="progress" style="height:3px;">
-                                        <div class="progress-bar bg-warning" style="width:40%"></div>
+                                        <div class="progress-bar bg-warning" style="width:<?= $share($totals['posting_users'], $totals['users']) ?>%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -107,45 +111,57 @@
                         <div class="col-lg-8 fade-up">
                             <div class="card border-0 shadow-sm h-100">
                                 <div
-                                    class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
-                                    <h6 class="fw-bold mb-0">Statistics</h6>
-                                    <a href="#" class="text-muted small text-decoration-none">View report →</a>
+                                    class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center">
+                                    <h6 class="fw-bold mb-0">Activity</h6>
+                                    <span class="text-muted small">Last 7 days</span>
                                 </div>
                                 <div class="card-body">
                                     <div class="chart-container">
-                                        <canvas id="myChart"></canvas>
+                                        <canvas id="myChart" role="img"
+                                            aria-label="Posts, comments and likes per day over the last 7 days. The same figures are in the table below."></canvas>
                                     </div>
+                                    <script type="application/json" id="activityData"><?= json_encode($activity, JSON_HEX_TAG) ?></script>
+                                    <details class="mt-3 small">
+                                        <summary class="text-muted">Show as table</summary>
+                                        <table class="table table-sm mt-2 mb-0">
+                                            <thead>
+                                                <tr><th>Day</th><th>Posts</th><th>Comments</th><th>Likes</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($activity as $day): ?>
+                                                    <tr>
+                                                        <td><?= $day['label'] ?></td>
+                                                        <td><?= $day['posts'] ?></td>
+                                                        <td><?= $day['comments'] ?></td>
+                                                        <td><?= $day['likes'] ?></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                        </table>
+                                    </details>
                                 </div>
                             </div>
                         </div>
                         <div class="col-lg-4 fade-up">
                             <div class="card border-0 shadow-sm h-100">
                                 <div
-                                    class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                                    class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center">
                                     <h6 class="fw-bold mb-0">Latest Posts</h6>
                                     <i class="ti ti-news text-primary"></i>
                                 </div>
                                 <ul class="list-group list-group-flush">
-                                    <li
-                                        class="list-group-item post-row d-flex justify-content-between align-items-center">
-                                        <span class="small fw-medium">Post Title 1</span>
-                                        <span class="badge bg-primary rounded-pill">New</span>
-                                    </li>
-                                    <li
-                                        class="list-group-item post-row d-flex justify-content-between align-items-center">
-                                        <span class="small fw-medium">Post Title 2</span>
-                                        <small class="text-muted">2h ago</small>
-                                    </li>
-                                    <li
-                                        class="list-group-item post-row d-flex justify-content-between align-items-center">
-                                        <span class="small fw-medium">Post Title 3</span>
-                                        <small class="text-muted">Yesterday</small>
-                                    </li>
-                                    <li
-                                        class="list-group-item post-row d-flex justify-content-between align-items-center">
-                                        <span class="small fw-medium">Post Title 4</span>
-                                        <small class="text-muted">2 days ago</small>
-                                    </li>
+                                    <?php foreach ($latestPosts as $latest): ?>
+                                        <li class="list-group-item post-row">
+                                            <a href="SinglePost?action=read&post_id=<?= $latest->id ?>"
+                                                class="d-flex justify-content-between align-items-center gap-2 text-body text-decoration-none">
+                                                <span class="small fw-medium text-truncate"><?= htmlspecialchars($latest->title ?? 'Untitled') ?></span>
+                                                <small class="text-muted text-nowrap"><?= StatsModel::ago((int) $latest->age) ?></small>
+                                            </a>
+                                        </li>
+                                    <?php endforeach; ?>
+                                    <?php if (!$latestPosts): ?>
+                                        <li class="list-group-item small text-muted">No posts yet.</li>
+                                    <?php endif; ?>
                                 </ul>
                             </div>
                         </div>
@@ -162,6 +178,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="<?= ROOT ?>src/public/assets/js/dashboard.js"></script>
     <script src="<?= ROOT ?>src/public/assets/js/chart.js"></script>
+    <script src="<?= ROOT ?>src/public/assets/js/editor.js"></script>
     <script src="<?= ROOT ?>src/public/assets/js/observer.js"></script>
 
 </body>

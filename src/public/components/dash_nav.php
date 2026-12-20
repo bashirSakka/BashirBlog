@@ -25,7 +25,7 @@
     <div class="offcanvas-body px-2 py-3 d-flex flex-column">
         <p class="text-uppercase text-body-secondary px-2 mb-1" style="font-size:.65rem;letter-spacing:1.5px;">Menu</p>
         <ul class="nav flex-column mb-auto">
-            <?php if ($_SESSION['status'] == 'admin'): ?>
+            <?php if (($_SESSION['status'] ?? null) === 'admin'): ?>
                 <li class="nav-item mb-1">
                     <a href="overview" class="text-decoration-none">
                         <div
@@ -43,6 +43,7 @@
                     </div>
                 </a>
             </li>
+            <?php if ($user): ?>
             <li class="nav-item mb-1">
                 <a href="history" class="text-decoration-none">
                     <div
@@ -83,7 +84,24 @@
                     </div>
                 </a>
             </li>
+            <?php else: ?>
+                <li class="nav-item mb-1">
+                    <a href="login" class="text-decoration-none">
+                        <div class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2">
+                            <i class="ti ti-login-2 fs-5 text-primary"></i> Log in
+                        </div>
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a href="signUp" class="text-decoration-none">
+                        <div class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2">
+                            <i class="ti ti-user-plus fs-5 text-primary"></i> Sign up
+                        </div>
+                    </a>
+                </li>
+            <?php endif; ?>
         </ul>
+        <?php if ($user): ?>
         <hr class="border mt-auto mb-2">
         <div class="px-2 mb-3 d-flex align-items-center gap-2">
             <img src="<?= \Blog\Core\AvatarHelper::src($user) ?>" width="34" height="34"
@@ -102,6 +120,7 @@
                 <i class="ti ti-logout-2 text-danger fs-4"></i> Logout
             </a>
         </div>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -117,7 +136,7 @@
     <p class="text-uppercase text-body-secondary px-3 mb-1" style="font-size:.65rem;letter-spacing:1.5px;">Menu</p>
 
     <ul class="nav flex-column px-2 mb-auto" id="sidebarMenu">
-        <?php if ($_SESSION['status'] == 'admin'): ?>
+        <?php if (($_SESSION['status'] ?? null) === 'admin'): ?>
             <li class="nav-item mb-1">
                 <a href="overview" class="text-body-secondary text-decoration-none">
                     <div class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2 <?= ($_GET["url"] == "overview") ? "active" : "" ?>"
@@ -136,6 +155,7 @@
                 </div>
             </a>
         </li>
+        <?php if ($user): ?>
         <li class="nav-item mb-1">
             <a href="history" class="text-decoration-none">
                 <div class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2 <?= ($_GET["url"] == "history") ? "active" : "" ?>"
@@ -176,10 +196,27 @@
                 </div>
             </a>
         </li>
+        <?php else: ?>
+            <li class="nav-item mb-1">
+                <a href="login" class="text-decoration-none">
+                    <div class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2">
+                        <i class="ti ti-login-2 fs-5 text-primary"></i> Log in
+                    </div>
+                </a>
+            </li>
+            <li class="nav-item mb-1">
+                <a href="signUp" class="text-decoration-none">
+                    <div class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2">
+                        <i class="ti ti-user-plus fs-5 text-primary"></i> Sign up
+                    </div>
+                </a>
+            </li>
+        <?php endif; ?>
     </ul>
 
     <hr class="border mt-3 mb-2">
     <div class="px-3 mb-2 d-flex align-items-center justify-content-between">
+        <?php if ($user): ?>
         <div class="d-flex align-items-center gap-2">
             <img src="<?= \Blog\Core\AvatarHelper::src($user) ?>" width="34" height="34"
                 class="rounded-circle border object-fit-cover" alt="avatar">
@@ -192,17 +229,20 @@
                 </div>
             </div>
         </div>
+        <?php endif; ?>
         <button class="theme-toggle-btn btn btn-sm p-1 text-body no-outline" aria-label="Toggle theme"
             title="Toggle theme">
             <i id="themeIcon" class="ti ti-sun fs-5"></i>
         </button>
     </div>
+    <?php if ($user): ?>
     <div class="px-2">
         <a href="<?= ROOT ?>logout"
             class="nav-btn nav-link text-body-secondary d-flex align-items-center gap-2 px-3 py-2">
             <i class="ti ti-logout-2 text-danger fs-4"></i> Logout
         </a>
     </div>
+    <?php endif; ?>
 </nav>
 
 <button id="go-top" title="Back to top" aria-label="Back to top">

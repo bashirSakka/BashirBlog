@@ -28,6 +28,9 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
+                <?php if (!empty($postError)): ?>
+                    <div class="alert alert-danger py-2 mb-3" role="alert"><?= htmlspecialchars($postError) ?></div>
+                <?php endif; ?>
                 <div class="row g-3">
                     <div class="col-md-12">
                         <div class="card border-0 shadow-sm h-100">
@@ -124,6 +127,7 @@
                                                         data-title="<?= htmlspecialchars($p->getTitle(), ENT_QUOTES) ?>"
                                                         data-excerpt="<?= htmlspecialchars($p->getExcerpt(), ENT_QUOTES) ?>"
                                                         data-body="<?= htmlspecialchars($p->getContent(), ENT_QUOTES) ?>"
+                                                        data-image="<?= ROOT ?>src/public/Posts/<?= htmlspecialchars($p->getImgName() ?? 'default.png') ?>"
                                                         data-category="<?= $p->getCategory_id() ?>" style="font-size:.75rem;">
                                                         <i class="ti ti-pencil"></i>
                                                     </button>
@@ -156,7 +160,7 @@
                     <h5 class="modal-title fw-semibold" id="editPostModalLabel">Edit Post</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form method="POST" action="<?= ROOT ?>profile">
+                <form method="POST" action="<?= ROOT ?>profile" enctype="multipart/form-data">
                     <?= \Blog\Core\Csrf::field() ?>
                     <input type="hidden" name="action" value="update_post">
                     <input type="hidden" name="post_id" id="editPostId">
@@ -182,7 +186,19 @@
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Body</label>
                             <textarea name="body" id="editBody" class="form-control form-control-sm" rows="8"
-                                required></textarea>
+                                data-markdown required></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold" for="editImage">Cover image</label>
+                            <div class="d-flex align-items-center gap-3">
+                                <img id="editImagePreview" src="" alt="Current cover" width="120" height="68"
+                                    class="rounded object-fit-cover">
+                                <div class="flex-grow-1">
+                                    <input type="file" name="img" id="editImage" class="form-control form-control-sm"
+                                        accept="image/jpeg,image/png,image/gif,image/webp">
+                                    <small class="text-muted">Leave empty to keep the current image. Up to 2 MB.</small>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -195,7 +211,11 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= ROOT ?>src/public/assets/js/editor.js"></script>
     <script>
+    document.getElementById('editImage').addEventListener('change', function() {
+        if (this.files[0]) document.getElementById('editImagePreview').src = URL.createObjectURL(this.files[0]);
+    });
     document.getElementById('editPostModal').addEventListener('show.bs.modal', function(e) {
         const btn = e.relatedTarget;
         document.getElementById('editPostId').value = btn.dataset.id;
@@ -203,6 +223,8 @@
         document.getElementById('editExcerpt').value = btn.dataset.excerpt;
         document.getElementById('editBody').value = btn.dataset.body;
         document.getElementById('editCategory').value = btn.dataset.category;
+        document.getElementById('editImage').value = '';
+        document.getElementById('editImagePreview').src = btn.dataset.image;
     });
     </script>
 </body>

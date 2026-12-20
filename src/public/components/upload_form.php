@@ -42,7 +42,7 @@
 
             <!-- Content -->
             <div class="col-12">
-                <textarea name="body" class="form-control" rows="6" placeholder="Full Content"
+                <textarea name="body" class="form-control" rows="6" placeholder="Full Content (Markdown supported)" data-markdown
                     style="border-radius: var(--radius-input); border: 1.5px solid var(--rule); padding: .75rem; font-family: var(--font-body); transition: var(--transition);"></textarea>
             </div>
             <!-- Image Upload -->

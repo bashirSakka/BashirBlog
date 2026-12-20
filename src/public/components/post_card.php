@@ -23,7 +23,7 @@
                 Read more <i class="ti ti-arrow-right" aria-hidden="true"></i>
             </a>
             <div class="pc-meta">
-                <form method="POST" action="news?action=like&post_id=<?= $post_id ?>" class="m-0">
+                <form method="POST" action="<?= $actionUrl('like') ?>" class="m-0">
                     <?= \Blog\Core\Csrf::field() ?>
                     <button type="submit" class="pc-meta-btn<?= $liked ? ' liked' : '' ?>" title="Likes">
                         <i class="<?= $liked ? 'ti ti-thumb-up-filled fs-6' : 'ti ti-thumb-up fs-6' ?>"
@@ -35,7 +35,7 @@
                     <i class="ti ti-message fs-6" aria-hidden="true"></i>
                     <span class="pc-count"><?= $commentCount ?></span>
                 </a>
-                <form method="POST" action="news?action=save&post_id=<?= $post_id ?>" class="m-0">
+                <form method="POST" action="<?= $actionUrl('save') ?>" class="m-0">
                     <?= \Blog\Core\Csrf::field() ?>
                     <button type="submit" class="pc-meta-btn<?= $saved ? ' liked' : '' ?>" title="Save">
                         <i class="<?= $saved ? 'ti ti-archive-filled fs-6' : 'ti ti-archive fs-6' ?>"
