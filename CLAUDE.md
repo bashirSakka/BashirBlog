@@ -13,7 +13,7 @@ Served by Apache (XAMPP or Laragon), or by `php -S localhost:8081 dev-router.php
 - **Config**: `src/app/core/config.php` — defines `ROOT`, `FILELOAD`, `MAIL_FROM`, `VERIFY_EMAIL` and the DB constants. The values above are defaults; override them in the git-ignored `config.local.php`
 - **Schema**: `database/schema.sql` creates a new database and is also what the tests use. A schema change goes there and, as a step that is skipped when already done, in `database/upgrade.php` for existing blogs
 
-Bootstrap 5 and the Tabler icons load from a CDN. `package.json` and `node_modules/` are not used by any page.
+Bootstrap 5 and the Tabler icons load from a CDN.
 
 ## Request lifecycle
 
