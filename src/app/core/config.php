@@ -1,17 +1,16 @@
 <?php
+// Server settings. On a live host, copy config.local.example.php to config.local.php and fill
+// it in (git ignores it, so passwords stay out of the repo). Without it, local defaults are used.
+$config = (is_file(__DIR__ . '/config.local.php') ? require __DIR__ . '/config.local.php' : []) + [
+    'DB_HOST' => 'localhost',
+    'DB_NAME' => 'blog',
+    'DB_USER' => 'root',
+    'DB_PASS' => '',
+    'ROOT' => 'http://localhost/Blog_System/', // full site address, ending in a slash
+];
 
-if ($_SERVER["SERVER_NAME"] == "localhost") {
-    define("FILELOAD", __DIR__ . "/../../public/");
-    define("DB_HOST", "localhost");
-    define("DB_NAME", "blog");
-    define("DB_USER", "root");
-    define("DB_PASS", "");
-    define("ROOT", "http://localhost/Blog_System/");
-} else {
-    define('FILELOAD', $_SERVER['DOCUMENT_ROOT'] . '/src/public/');
-    define("DB_HOST", "CHANGE_ME");
-    define("DB_NAME", "CHANGE_ME");
-    define("DB_USER", "CHANGE_ME");
-    define("DB_PASS", "CHANGE_ME");
-    define("ROOT", "https://bashirblog.42web.io/");
+foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'ROOT'] as $key) {
+    define($key, $config[$key]);
 }
+define('FILELOAD', __DIR__ . '/../../public/');
+unset($config, $key);

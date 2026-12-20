@@ -108,7 +108,7 @@
 <!-- Desktop sidebar (hidden on mobile) -->
 <nav class="sidebar bg-body-secondary d-none d-md-flex flex-column py-3 px-0">
 
-    <a href="/php_projects/Blog/" class="text-body text-decoration-none px-3 mb-3 fs-5 fw-bold"
+    <a href="<?= ROOT ?>" class="text-body text-decoration-none px-3 mb-3 fs-5 fw-bold"
         style="font-family:var(--font-head);letter-spacing:-.3px;">
         The<span style="color:var(--blue-mid)">.</span>Blog
     </a>
