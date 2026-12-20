@@ -4,16 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Running the project
 
-Served by XAMPP Apache — no build step. Run `composer install` first (`--no-dev` on a live host).
+Served by Apache (XAMPP or Laragon), or by `php -S localhost:8081 dev-router.php` — no build step. Needs PHP 8.2+. Run `composer install` (`--no-dev` on a live host) and `npm install` first.
 
 **Tests**: `composer test` (PHPUnit, in `tests/`). Needs MySQL running; it creates and wipes its own `blog_test` database, set through the `BLOG_TEST_*` variables in `tests/config.php`.
 
 - **URL**: `http://localhost/Blog_System/`
 - **Database**: MySQL at `localhost`, dbname `blog`, user `root`, no password
-- **Config**: `src/app/core/config.php` — defines `ROOT`, `FILELOAD`, and DB constants
-- **Schema**: `blog (2).sql` — note this dump is outdated; `category`, `saved_posts`, and the `status` column on `accounts` were added after the dump was taken and must be created manually if setting up fresh
+- **Config**: `src/app/core/config.php` — defines `ROOT`, `FILELOAD`, `MAIL_FROM` and the DB constants. The values above are defaults; override them in the git-ignored `config.local.php`
+- **Schema**: `tests/schema.sql` — drops every table first, so never run it on a database with real data. `accounts.dob` there is still a `TIMESTAMP`; the live column is `DATE NULL`
 
-`node_modules/` contains only Bootstrap 5 CSS/JS, referenced directly by path in views.
+`node_modules/` contains Bootstrap 5 and icon fonts, referenced directly by path in views.
 
 ## Request lifecycle
 
@@ -72,9 +72,9 @@ Components in `src/public/components/` receive variables purely through the `inc
 `Controller::view($name, $data)` resolves to `src/app/views/<name>.view.php` and `extract($data)` before requiring it.
 
 View subdirectories:
-- `dashboard/` — full-page views for authenticated dashboard sections (overView, news, history, saved, profile, settings, help). Each includes `dash_nav.php` and Bootstrap JS.
+- `dashboard/` — full-page views for authenticated dashboard sections (overview, news, history, saved, profile, settings, help). Each includes `dash_nav.php` and Bootstrap JS.
 - `post/` — `singlePost.view.php`
-- `Auth/` — Login, SignUp, logout
+- `Auth/` — Login, SignUp, ForgotPassword, ResetPassword, logout
 - Root — `home.view.php`, `404.view.php`
 
 ## Auth and sessions
@@ -84,7 +84,7 @@ View subdirectories:
 - `$_SESSION['id']` — logged-in user's account ID
 - `$_SESSION['status']` — `"admin"` or absent/other for regular users
 
-Passwords are stored and compared as **plain text** — no hashing exists.
+Passwords are hashed with `password_hash()` and checked with `password_verify()`. Never store or compare them as plain text. `LoginThrottle` blocks an account and address for 15 minutes after five wrong passwords.
 
 `Blog\Core\Auth` handles sign-in, the 30-day "Remember me" cookie and password-reset links. Cookies and links are signed with the key in `src/app/core/secret.local.php` (created on first use, git-ignored), not stored in the database. Reset emails go out through PHP `mail()` from `MAIL_FROM` in the config.
 
@@ -92,11 +92,11 @@ Admin check pattern used throughout: `$isAdmin = isset($_SESSION['status']) && $
 
 ## Database schema
 
-The actual live schema (accounts has more columns than the SQL dump shows):
+The live schema:
 
 | Table | Key columns |
 |---|---|
-| `accounts` | `id`, `name`, `email`, `pass`, `gender`, `dob`, `bio`, `skills`, `status` |
+| `accounts` | `id`, `name`, `email`, `pass`, `gender`, `dob`, `profession`, `bio`, `status`, `avatar`, `avatar_style` |
 | `posts` | `id`, `title`, `content`, `excerpt`, `image_name`, `category_id`, `user_id`, `created_at` |
 | `comments` | `id`, `post_id`, `user_id`, `author`, `body`, `created_at` |
 | `likes` | `post_id`, `user_id` |
