@@ -1,0 +1,6 @@
+vendor/
+node_modules/
+.env
+src/app/core/config.local.php
+src/app/core/secret.local.php*
+.phpunit.cache/

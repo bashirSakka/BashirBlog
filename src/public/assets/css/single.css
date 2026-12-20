@@ -1,0 +1,280 @@
+/* Layout */
+.single-wrapper {
+    padding: 2.5rem 0 4rem;
+    min-height: calc(100vh - 65px);
+}
+
+.single-container {
+    max-width: 780px;
+}
+.blog-nav {
+     background: rgba(255,255,255,0.08);
+
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+
+    border:1px solid rgba(255,255,255,0.18);
+
+    /* border-radius:999px; */
+/* position: sticky;
+top:0; */
+    box-shadow:
+        0 8px 30px rgba(0,0,0,0.15);
+}
+/* Back button */
+.btn-back {
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--blue-deep);
+    background: var(--blue-light);
+    border: none;
+    border-radius: var(--radius-input);
+    padding: 0.45rem 1rem;
+    text-decoration: none;
+    transition: background var(--transition), box-shadow var(--transition);
+}
+
+.btn-back:hover {
+    background: #d4e1ff;
+    color: var(--blue-deep);
+    box-shadow: var(--shadow-btn);
+}
+
+/* Post card wrapper */
+.post-card {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+/* Thumbnail — output by genPost() */
+.post-card .post-thumb {
+    width: 100%;
+    height: 360px;
+    object-fit: cover;
+    display: block;
+}
+
+/* Category tags */
+.post-card .post-tag {
+    display: inline-block;
+    background: var(--blue-light);
+    color: var(--blue-deep);
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.28rem 0.8rem;
+    border-radius: 50px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+}
+
+/* Title */
+.post-card .post-title {
+    font-family: var(--font-head);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+}
+
+/* Author row */
+.post-card .post-author-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--blue-glow);
+    border: 2px solid var(--blue-light);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.post-card .post-author-name {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--ink);
+}
+
+.post-card .post-date {
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.post-card .post-read-time {
+    background: var(--blue-glow);
+    color: var(--blue-mid);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.25rem 0.7rem;
+    border-radius: var(--radius-input);
+}
+
+/* Divider */
+.post-card .post-divider {
+    border: none;
+    border-top: 1px solid var(--rule);
+}
+
+/* Body content */
+.post-card .post-content {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    line-height: 1.85;
+    color: var(--ink);
+}
+
+.post-card .post-content p {
+    margin-bottom: 1.4rem;
+}
+
+.post-card .post-content p:last-child {
+    margin-bottom: 0;
+}
+
+.post-card .post-content h2 {
+    font-family: var(--font-head);
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 2rem 0 0.75rem;
+    color: var(--ink);
+}
+
+.post-card .post-content blockquote {
+    border-left: 3px solid var(--blue-mid);
+    padding-left: 1.25rem;
+    color: var(--muted);
+    font-style: italic;
+    margin: 1.5rem 0;
+}
+
+.post-card .post-content h1,
+.post-card .post-content h3 {
+    font-family: var(--font-head);
+    font-weight: 600;
+    margin: 2rem 0 0.75rem;
+    color: var(--ink);
+}
+
+.post-card .post-content h1 { font-size: 1.5rem; }
+.post-card .post-content h3 { font-size: 1.12rem; }
+
+.post-card .post-content {
+    overflow-wrap: anywhere;
+}
+
+.post-card .post-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+.post-card .post-content pre {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 1rem;
+    overflow-x: auto;
+}
+
+.post-card .post-content table {
+    display: block;
+    overflow-x: auto;
+    margin-bottom: 1.4rem;
+}
+
+.post-card .post-content th,
+.post-card .post-content td {
+    border: 1px solid var(--rule);
+    padding: 0.4rem 0.75rem;
+}
+
+/* Footer: tags + share */
+.post-card .post-footer-tag {
+    background: var(--paper);
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.28rem 0.8rem;
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition);
+}
+
+.post-card .post-footer-tag:hover {
+    background: var(--blue-light);
+    color: var(--blue-deep);
+    border-color: var(--blue-light);
+}
+
+.post-card .btn-share {
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--surface);
+    background: var(--blue-deep);
+    border: none;
+    border-radius: var(--radius-input);
+    padding: 0.45rem 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background var(--transition), box-shadow var(--transition);
+}
+
+.post-card .btn-share:hover {
+    background: var(--blue-mid);
+    box-shadow: var(--shadow-btn);
+}
+
+/* Body wrap padding */
+.post-body-wrap {
+    padding: 1.75rem 2rem 2rem;
+}
+
+/* Like / Comment action buttons */
+.post-card .action-btn {
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-input);
+    padding: 0.38rem 0.85rem;
+    text-decoration: none;
+    transition: color var(--transition), background var(--transition), border-color var(--transition);
+}
+
+.post-card .action-btn:hover {
+    color: var(--blue-deep);
+    background: var(--blue-light);
+    border-color: var(--blue-light);
+}
+
+.post-card .action-btn.liked {
+    color: var(--blue-deep);
+    background: var(--blue-light);
+    border-color: var(--blue-mid);
+}
+
+/* Responsive */
+@media (max-width: 576px) {
+    .single-wrapper {
+        padding: 1.5rem 0 3rem;
+    }
+
+    .post-card .post-thumb {
+        height: 220px;
+    }
+
+    .post-card .post-title {
+        font-size: 1.4rem;
+    }
+}

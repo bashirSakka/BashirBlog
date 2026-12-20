@@ -1,0 +1,55 @@
+:root {
+    --blue-deep: #2652ff;
+    --blue-mid: #4b79ff;
+    --blue-light: #eaf0ff;
+    --blue-glow: rgba(75, 121, 255, 0.18);
+    --ink: #1b1b1b;
+    --paper: #f5f7fb;
+    --muted: #6b7280;
+    --rule: #e2e8f0;
+    --shadow-btn: 0 4px 14px rgba(38, 82, 255, 0.38);
+    --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+
+
+
+
+    --surface: #ffffff;
+    --bg: #f5f7fb;
+
+
+
+    --radius-card: 22px;
+    --radius-input: 10px;
+    --shadow-card: 0 20px 60px rgba(38, 82, 255, 0.10), 0 4px 16px rgba(0, 0, 0, 0.06);
+    --shadow-btn: 0 4px 14px rgba(38, 82, 255, 0.38);
+    --font-head: 'Sora', system-ui, sans-serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.flex-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ── Scroll reveal ── */
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .6s ease, transform .6s ease;
+}
+
+.reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.fade-up {
+    animation: fadeUp 0.7s ease-out both;
+}
+
+@for $i from 2 through 5 {
+    .fade-up:nth-child(#{$i}) {
+        animation-delay: 0.1s * $i;
+    }
+}
