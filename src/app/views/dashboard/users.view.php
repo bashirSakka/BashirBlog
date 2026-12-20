@@ -64,7 +64,7 @@
                     ];
                     ?>
                     <div class="card border-0 shadow-sm">
-                        <div class="table-responsive">
+                        <div class="table-responsive position-relative">
                             <table class="table table-hover align-middle mb-0">
                                 <thead>
                                     <tr class="small">
